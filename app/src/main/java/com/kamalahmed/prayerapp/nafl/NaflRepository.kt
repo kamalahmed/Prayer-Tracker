@@ -12,6 +12,8 @@ class NaflRepository @Inject constructor(private val dao: NaflDao) {
     val items = dao.observeItems()
     val logs = dao.observeLogs()
     val reminders = dao.observeReminders()
+    fun logsIn(from: LocalDate, to: LocalDate) = dao.observeLogsIn(from.toString(), to.toString())
+    fun firstDay(today: LocalDate) = dao.observeFirstDay(today.toString())
     private val mutex = Mutex()
     suspend fun ensureDefaults() = dao.insertDefaults(NaflDefaults.items)
     suspend fun saveLog(date: LocalDate, id: String, count: Int, pages: Int = 0, minutes: Int = 0) = mutex.withLock {

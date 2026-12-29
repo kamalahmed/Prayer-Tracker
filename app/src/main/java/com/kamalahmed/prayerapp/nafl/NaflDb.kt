@@ -27,6 +27,8 @@ interface NaflDao {
     @Query("SELECT * FROM nafl_item ORDER BY position, id") suspend fun items(): List<NaflItem>
     @Query("SELECT * FROM nafl_log ORDER BY date") fun observeLogs(): Flow<List<NaflLog>>
     @Query("SELECT * FROM nafl_log ORDER BY date") suspend fun logs(): List<NaflLog>
+    @Query("SELECT * FROM nafl_log WHERE date >= :from AND date <= :to ORDER BY date") fun observeLogsIn(from: String, to: String): Flow<List<NaflLog>>
+    @Query("SELECT MIN(date) FROM nafl_log WHERE date <= :today") fun observeFirstDay(today: String): Flow<String?>
     @Query("SELECT * FROM quran_reminder ORDER BY minute, id") fun observeReminders(): Flow<List<QuranReminder>>
     @Query("SELECT * FROM quran_reminder ORDER BY minute, id") suspend fun reminders(): List<QuranReminder>
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertDefaults(items: List<NaflItem>)

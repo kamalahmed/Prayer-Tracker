@@ -23,22 +23,23 @@ data class NaflUi(val items: List<NaflItem>, val logs: List<NaflLog>, val remind
 
 @HiltViewModel
 class NaflViewModel @Inject constructor(private val repo: NaflRepository, private val scheduler: QuranReminders) : ViewModel() {
-    private val period = MutableStateFlow(StatsPeriod.MONTH)
-    private val anchor = MutableStateFlow<LocalDate?>(null)
     private val selectedDay = MutableStateFlow<LocalDate?>(null)
     private val edits = Mutex()
     private val today = flow { while (true) { emit(LocalDate.now()); delay(30_000) } }.distinctUntilChanged()
-    private val data = combine(repo.items, repo.logs, repo.reminders) { i, l, r -> Triple(i, l, r) }
-    private val dates = combine(today, selectedDay, anchor, period) { t, d, a, p -> Triple(t, (d ?: t).coerceAtMost(t), p to (a ?: t)) }
+    private val dates = combine(today, selectedDay) { t, d -> t to (d ?: t).coerceAtMost(t) }
     private val reload = MutableStateFlow(0)
     private val failed = MutableStateFlow(false)
     val loadFailed: StateFlow<Boolean> = failed.asStateFlow()
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val state: StateFlow<NaflUi?> = reload.flatMapLatest {
         failed.value = false
-        combine(data, dates) { (i, l, r), (t, d, pa) ->
-            val ui: NaflUi? = NaflUi(i, l, r, pa.first, pa.second, d, t, NaflStats.report(i, l, pa.first, pa.second, t))
-            ui
+        // Logging only needs the month around the chosen day.
+        dates.flatMapLatest { (t, d) ->
+            val (from, to) = Stats.range(StatsPeriod.MONTH, d)
+            combine(repo.items, repo.logsIn(from, to), repo.reminders, repo.firstDay(t)) { i, l, r, first ->
+                val f = first?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+                NaflUi(i, l, r, StatsPeriod.MONTH, d, d, t, NaflStats.report(i, l, StatsPeriod.MONTH, d, t, f)) as NaflUi?
+            }
         }.catch { e ->
             if (e is kotlinx.coroutines.CancellationException) throw e
             CrashLog.nonFatal("NaflViewModel", "Could not load Nafl tracker", e)
@@ -53,8 +54,6 @@ class NaflViewModel @Inject constructor(private val repo: NaflRepository, privat
         try { edits.withLock { block() } }
         catch (e: IllegalArgumentException) { AppErrors.report(e.message ?: "Please check the entered value") }
     }
-    fun period(p: StatsPeriod) { period.value = p; anchor.value = null }
-    fun shift(by: Long) { anchor.value = Stats.shift(period.value, anchor.value ?: LocalDate.now(), by).coerceAtMost(LocalDate.now()) }
     fun day(d: LocalDate) { selectedDay.value = d.coerceAtMost(LocalDate.now()) }
     fun log(item: NaflItem, count: Int, pages: Int, minutes: Int) {
         val date = state.value?.day ?: LocalDate.now()

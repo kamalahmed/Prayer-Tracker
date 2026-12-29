@@ -26,9 +26,9 @@ class NaflRecoveryTest {
         try {
             var fail = true
             val dao = object : NaflDao by db.nafl() {
-                override fun observeLogs(): Flow<List<NaflLog>> = flow {
+                override fun observeLogsIn(from: String, to: String): Flow<List<NaflLog>> = flow {
                     if (fail) { fail = false; throw java.io.IOException("Injected read failure") }
-                    emitAll(db.nafl().observeLogs())
+                    emitAll(db.nafl().observeLogsIn(from, to))
                 }
             }
             val vm = NaflViewModel(NaflRepository(dao), QuranReminders(ctx, dao))

@@ -7,8 +7,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.data.settings.AppSettings
 import com.kamalahmed.prayerapp.nafl.*
-import com.kamalahmed.prayerapp.qada.QadaEntry
-import com.kamalahmed.prayerapp.summary.*
+import com.kamalahmed.prayerapp.qada.QadaPrayer
+import com.kamalahmed.prayerapp.history.*
+import com.kamalahmed.prayerapp.ui.history.*
 import com.kamalahmed.prayerapp.tracker.*
 import com.kamalahmed.prayerapp.ui.nafl.*
 import com.kamalahmed.prayerapp.ui.theme.PrayerTheme
@@ -32,36 +33,33 @@ abstract class SummaryUiSmoke {
         rule.setContent { PrayerTheme { Surface { TasbihContent(TasbihUi(items,chosen,3,3,sunday),{},{},{},{},true,{},false,{},{}) } } }
         rule.onNode(hasContentDescription("Count Istighfar",substring=true)).assertIsDisplayed()
     }
+    private fun ui(range: HistoryRange,anchor: LocalDate,today: LocalDate,items: List<NaflItem> = NaflDefaults.items): HistoryUi {
+        val input=HistoryInput(tracker,items,logs,mapOf(sunday to mapOf(QadaPrayer.FAJR to 3)),today,emptyList(),monday)
+        return HistoryUi(HistoryBuilder.build(input,range,anchor),AppSettings())
+    }
     @Test fun dailyCardsKeepUnitsSeparateAndCounterDetailsAreProgressive() {
-        val r=WorshipSummary.build(tracker,NaflDefaults.items,logs,listOf(QadaEntry(prayer="FAJR",count=3,date=sunday.toString())),sunday,sunday,sunday.plusDays(1),emptyList())
-        rule.setContent { PrayerTheme { Surface { SummaryContent(SummaryUi(SummaryKind.DAY,sunday.plusDays(1),r,null,tracker[sunday].orEmpty(),AppSettings())) } } }
-        rule.onNodeWithText("Your day").assertExists()
-        scroll("Time with the Quran");rule.onNodeWithText("Reading completed").assertExists()
-        scroll("View all counter totals");rule.onNodeWithText("View all counter totals  +").performClick();rule.onNodeWithText("Istighfar").assertExists()
-        scroll("Qada recovered");rule.onNodeWithText("3 make-up prayers").assertExists()
-        scroll("Daily summary notification");rule.onNodeWithContentDescription("Enable daily summary notification").assertIsOff()
+        rule.setContent { PrayerTheme { Surface { HistoryContent(ui(HistoryRange.DAY,sunday,sunday.plusDays(1)),null,HistoryActions()) } } }
+        rule.onNodeWithText("Yesterday").assertExists()
+        scroll("reading mark");rule.onNodeWithText("minutes reading").assertExists()
+        scroll("Istighfar");rule.onNodeWithText("Istighfar").assertExists()
+        scroll("Counted separately from fard prayers.")
+        scroll("Daily summary");rule.onNodeWithContentDescription("Enable daily summary notification").assertIsOff()
         rule.onNode(hasText("9:30 PM",substring=true)).assertExists()
     }
     @Test fun weeklyCardsShowComparisonsBestDayAndClearlyScopedStreaks() {
-        val r=WorshipSummary.build(tracker,NaflDefaults.items,logs,emptyList(),monday,sunday,sunday.plusDays(1),emptyList())
-        val previous=r.copy(fard=Counts(onTime=29,due=35),dhikr=500)
-        rule.setContent { PrayerTheme { Surface { SummaryContent(SummaryUi(SummaryKind.WEEK,sunday.plusDays(1),r,previous,emptyMap(),AppSettings())) } } }
-        rule.onNodeWithText("Your week").assertExists();rule.onNodeWithText("You kept showing up.").assertExists()
-        scroll("A day to remember");rule.onNodeWithText("Most fard recorded; earliest day if tied").assertExists()
-        scroll("Your consistent moments");rule.onNodeWithText("Longest 5-fard run: 6 days").assertExists()
-        scroll("Weekly summary notification");rule.onNodeWithContentDescription("Enable weekly summary notification").assertIsOff()
+        rule.setContent { PrayerTheme { Surface { HistoryContent(ui(HistoryRange.WEEK,monday,sunday.plusDays(1)),null,HistoryActions()) } } }
+        rule.onNodeWithText("vs the week before").assertExists()
+        scroll("Best day:");rule.onNodeWithText("Longest run with all 5: 6 days").assertExists()
+        scroll("Weekly summary");rule.onNodeWithContentDescription("Enable weekly summary notification").assertIsOff()
     }
     @Test fun overviewGroupsManyItemsAndDrillsIntoOneWithoutDeletingLogging() {
         val items=NaflDefaults.items+(1..10).map { NaflItem("custom_$it","My counter $it",type="COUNTER") }
-        val s=NaflUi(items,logs,emptyList(),StatsPeriod.WEEK,monday,sunday,sunday,NaflStats.report(items,logs,StatsPeriod.WEEK,monday,sunday))
-        rule.setContent { PrayerTheme { Surface { NaflContent(s) } } }
-        rule.onNodeWithText("Daily Sunnah").assertExists();rule.onNodeWithText("Overview").performClick()
-        rule.onNodeWithText("Voluntary worship").assertExists()
-        scroll("Dhikr counters");rule.onNodeWithText("Show 15 more dhikr counters").performScrollTo().performClick()
+        rule.setContent { PrayerTheme { Surface { HistoryContent(ui(HistoryRange.WEEK,monday,sunday,items),null,HistoryActions()) } } }
+        scroll("Show 9 more");rule.onNodeWithText("Show 9 more").performClick()
         rule.onNodeWithText("My counter 10").assertExists()
         rule.onNodeWithText("Istighfar").performScrollTo().performClick()
-        rule.onNodeWithText("Show daily history").assertExists()
-        rule.onNodeWithText("Done").performScrollTo().performClick()
+        rule.onNodeWithText("Show daily history").performScrollTo().performClick()
+        rule.onNodeWithText("Hide daily history").assertExists()
     }
 }
 @GraphicsMode(GraphicsMode.Mode.NATIVE) @RunWith(RobolectricTestRunner::class) @Config(sdk=[34],application=Application::class,qualifiers="w411dp-h891dp")

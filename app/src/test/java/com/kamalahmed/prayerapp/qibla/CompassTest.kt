@@ -44,8 +44,10 @@ class CompassTest {
     @Test fun landscapeRotationShiftsBy90() {
         val (g, m) = flatField(0.0)
         val r = CompassMath.rotationMatrix(g, m)!!
-        assertEquals(270f, CompassMath.azimuthFromMatrix(r, Surface.ROTATION_90)!!, 0.5f)
-        assertEquals(90f, CompassMath.azimuthFromMatrix(r, Surface.ROTATION_270)!!, 0.5f)
+        // Device y points north. ROTATION_90 puts device +x (east) at the top of the screen; ROTATION_270 puts −x (west).
+        assertEquals(90f, CompassMath.azimuthFromMatrix(r, Surface.ROTATION_90)!!, 0.5f)
+        assertEquals(270f, CompassMath.azimuthFromMatrix(r, Surface.ROTATION_270)!!, 0.5f)
+        assertEquals(180f, CompassMath.azimuthFromMatrix(r, Surface.ROTATION_180)!!, 0.5f)
     }
 
     @Test fun degenerateInputIsNull() = assertNull(CompassMath.rotationMatrix(floatArrayOf(0f, 0f, 0f), floatArrayOf(1f, 1f, 1f)))

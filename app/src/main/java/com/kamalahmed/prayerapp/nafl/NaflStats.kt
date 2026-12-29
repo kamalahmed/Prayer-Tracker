@@ -21,10 +21,10 @@ object NaflStats {
         while (day in days) { count++; day = day.minusDays(1) }
         return count
     }
-    fun report(items: List<NaflItem>, logs: List<NaflLog>, period: StatsPeriod, anchor: LocalDate, today: LocalDate): NaflReport {
+    fun report(items: List<NaflItem>, logs: List<NaflLog>, period: StatsPeriod, anchor: LocalDate, today: LocalDate, firstDay: LocalDate? = null): NaflReport {
         val (start, end) = Stats.range(period, anchor)
         val valid = logs.mapNotNull { l -> date(l.date)?.takeIf { !it.isAfter(today) }?.let { it to l } }
-        val first = valid.minOfOrNull { it.first }
+        val first = firstDay ?: valid.minOfOrNull { it.first }
         val filtered = valid.filter { it.first >= start && it.first <= end }.map { it.second }
         val byDay = filtered.groupBy { it.date }
         val daily = generateSequence(start) { it.plusDays(1) }.takeWhile { it <= end }.map { d ->

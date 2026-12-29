@@ -41,8 +41,9 @@ class ModelsTest {
     }
     @Test fun detailSeriesMustNotAggregateFutureLogsIntoACurrentMonthlyBar() {
         val logs=listOf(NaflLog(day.toString(),"istighfar",1),NaflLog(day.plusDays(1).toString(),"istighfar",999999))
-        val ui=com.kamalahmed.prayerapp.ui.nafl.NaflUi(NaflDefaults.items,logs,emptyList(),StatsPeriod.YEAR,day,day,day,NaflStats.report(NaflDefaults.items,logs,StatsPeriod.YEAR,day,day))
-        assertEquals(1,com.kamalahmed.prayerapp.ui.nafl.itemDays(ui,NaflDefaults.items.first { it.id=="istighfar" }).sumOf { it.second })
+        val input=com.kamalahmed.prayerapp.history.HistoryInput(emptyMap(),NaflDefaults.items,logs,emptyMap(),day,emptyList(),null)
+        val r=com.kamalahmed.prayerapp.history.HistoryBuilder.build(input,com.kamalahmed.prayerapp.history.HistoryRange.YEAR,day)
+        assertEquals(1L,r.buckets.sumOf { it.totals.item("istighfar").count })
     }
     @Test fun bestDayIsBasedOnlyOnRecordedFardNotAMixedWorshipScore() {
         val data=mapOf(day.minusDays(1) to Prayer.obligatory.associateWith { PrayerStatus.ON_TIME },day to mapOf(Prayer.FAJR to PrayerStatus.ON_TIME))

@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.13 over beta.12 and check, on a real phone, Qada tap feedback (haptics, snackbar Undo, +N sheet, Edit day) and the new Insights tab (coach deep link to Settings › Iqamah, Hide coach / Not helpful). Phase 21 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: install the signed beta.14 over beta.13 and check, on a real phone, the Qibla compass (flat, upright, landscape, Fold cover and inner screens, haptics, calibration) and Streaks › History (ranges, drill-down, summary notification redirect). Next phase: Bangla localization with English as default. Phase 22 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -160,3 +160,10 @@ Current next step: install the signed beta.13 over beta.12 and check, on a real 
   - empty and new-user states.
 - **Performance/data:** all Qada, Insights and Summary reads are SQL aggregates, tested with 18,250 entries. No Room change: v4, and a v4 open test keeps every row. Backup gains `insights.coach_hidden`.
 - **Results:** 305 tests (287 + 18 new), 0 failures. Review in `docs/REVIEW_beta13.md`. No push or publication.
+
+## Phase 22: Qibla fix + unified History (v0.1.0-beta.14, versionCode 15), tag `phase-22-qibla-history`
+- **Qibla:** heading blends the top edge (flat) and the back of the phone (upright); fixed 90°/270° rotation mapping; adaptive, wrap-safe smoothing; accuracy from sensor quality and field strength with a figure-8 calibration sheet; declination follows location; 10° haptic ticks and a distinct alignment vibration with hysteresis, following the shared haptics setting. New compass screen with Kaaba marker, "You're facing the Qibla", help sheet and wide layout.
+- **History:** Streaks tabs are History · Qada · Nafl. Day/Week/Month/Year for fard, Sunnah & nafl, tasbih counters, Quran and qada, with comparisons, charts, drill-down, day editing and a compact coach. Replaces Stats, Insights, Your day / Your week and Nafl › Overview. Summary notifications and old links redirect to History; the home link opens History today; notification settings sit at the bottom of History.
+- **Data:** Room stays v4. History, coach, summary notifications and the Nafl tab use bounded or aggregate queries.
+- **Strings:** new UI text is in `strings.xml` for the upcoming Bangla localization.
+- **Results:** 342 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta14.md`. No push or publication.

@@ -53,7 +53,7 @@ class SeedTrackerRule : TestRule {
     }
 }
 
-/** Streaks tab: Week / Month / Year dashboards and the Qada sub-tab (setup, logging, undo, charts) render without errors. */
+/** Streaks tab: History ranges and the Qada sub-tab (setup, logging, undo) render without errors. */
 abstract class StreaksScreensSmoke {
     val compose: AndroidComposeTestRule<*, MainActivity> = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(OnboardedRule()).around(SeedTrackerRule()).around(compose)
@@ -97,11 +97,11 @@ abstract class StreaksScreensSmoke {
         click("Streaks")
         awaitText("Current streak")
         val month = LocalDate.now().month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
-        for ((p, marker) in listOf("Month" to month, "Year" to "Prayers per month", "Week" to "Prayers per day")) {
+        for ((p, marker) in listOf("Month" to month, "Year" to "YEAR AT A GLANCE", "Week" to "vs last week", "Day" to "Tap a prayer to mark")) {
             click(p)
             awaitText(marker); scrollTo("Streak history"); noError(p)
         }
-        click("Year"); awaitText("Year at a glance")
+        click("Year"); awaitText("YEAR AT A GLANCE")
         click("Qada")
         awaitText("Make up missed prayers")
         click("1 yr")
@@ -111,11 +111,11 @@ abstract class StreaksScreensSmoke {
         click("+1 full day (5)")
         awaitText("Today ·")
         click("Undo last")
-        scrollTo("Show weekly")
-        click("Show weekly / monthly chart")
-        click("Months")
         scrollTo("Goal, reminder")
-        click("Insights"); awaitText("At a glance")
+        scrollTo("See charts in History")
+        click("See charts in History")
+        awaitText("CALENDAR · TAP A DAY TO EDIT")
+        scrollTo("Qada details")
         noError("Qada")
     }
 }

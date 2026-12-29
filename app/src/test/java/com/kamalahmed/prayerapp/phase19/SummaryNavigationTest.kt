@@ -20,10 +20,18 @@ class SummaryNavigationTest {
     private fun await(text: String) { rule.waitUntil(15_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() };rule.waitForIdle() }
     private fun click(text: String) { await(text);val node=rule.onAllNodes(hasText(text) and hasClickAction()).onFirst();runCatching { node.performScrollTo() };node.performClick();rule.mainClock.advanceTimeBy(500);rule.waitForIdle() }
     @Test fun repeatedNotificationDeepLinkOverridesAChangedSummaryTab() {
-        click("Streaks");click("Your summaries");await("Your day")
+        click("Your history");await("Tap a prayer to mark or change it.")
         val request=SummaryRequest(SummaryKind.DAY,LocalDate.now())
-        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Your day")
-        click("Weekly");await("Your week")
-        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Your day")
+        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Today")
+        click("Week");await("BY PRAYER")
+        click("Qada")
+        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Tap a prayer to mark or change it.")
+    }
+    @Test fun weeklyNotificationOpensHistoryOnThatWeek() {
+        val monday=LocalDate.now().minusWeeks(2).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
+        await("Your history")
+        rule.runOnIdle { SummaryNav.openRequested.value=SummaryRequest(SummaryKind.WEEK,monday) }
+        await("vs the week before")
+        await("Back to today")
     }
 }

@@ -31,8 +31,13 @@ data class PrayerInsight(val prayer: Prayer, val week: Counts, val prev: Counts,
 data class ChangeRow(val label: String, val todayText: String, val vsYesterday: Int?, val yesterdayNote: String?, val weekText: String, val vsWeek: Int?, val steady: Boolean = false)
 data class TrendPoint(val label: String, val value: Int)
 data class Scorecard(val id: String, val title: String, val value: String, val unit: String, val delta: Int?, val deltaUnit: String, val steady: Boolean, val trend: List<Int>, val health: Health, val note: String)
-data class Suggestion(val id: String, val title: String, val body: String, val action: CoachAction?, val actionLabel: String?, val prayer: Prayer? = null)
-data class Coach(val praise: String, val suggestions: List<Suggestion>, val quote: String, val quoteSource: String)
+/** [now]/[before]/[total]/[item] are the raw facts behind the text, so the UI can word it from string resources. */
+data class Suggestion(val id: String, val title: String, val body: String, val action: CoachAction?, val actionLabel: String?, val prayer: Prayer? = null,
+    val now: Int = 0, val before: Int = 0, val total: Int = 0, val item: String? = null, val flag: Boolean = false)
+enum class Praise { WELCOME, STARTING, ALL, STRONG, SOME }
+enum class BestArea { QADA, QURAN, SUNNAH }
+data class Coach(val praise: String, val suggestions: List<Suggestion>, val quote: String, val quoteSource: String,
+    val kind: Praise = Praise.WELCOME, val prayed: Int = 0, val due: Int = 0, val perfect: Prayer? = null, val best: BestArea? = null)
 
 data class InsightsReport(
     val today: LocalDate,
@@ -90,7 +95,7 @@ object InsightsEngine {
     const val STEADY_RATIO = 0.05
     const val MAX_SUGGESTIONS = 3
 
-    private val sunnahPrayer = mapOf(
+    val sunnahPrayer = mapOf(
         "fajr_before" to Prayer.FAJR, "dhuhr_before" to Prayer.DHUHR, "dhuhr_after" to Prayer.DHUHR, "asr_before" to Prayer.ASR,
         "maghrib_after" to Prayer.MAGHRIB, "isha_after" to Prayer.ISHA, "witr" to Prayer.ISHA,
     )
@@ -280,30 +285,44 @@ object InsightsEngine {
             if (dropped || low) add(Suggestion("ontime:${w.prayer.name}", "Bring ${w.prayer.displayName} back on time",
                 (if (dropped) "On time on ${w.week.onTime} days, down from ${w.prev.onTime}. " else "On time on ${w.week.onTime} of ${w.week.due} days. ") +
                     "An alarm before ${w.prayer.displayName}'s iqamah often helps.",
-                CoachAction.IQAMAH_ALARM, "Set ${w.prayer.displayName} alarm", w.prayer))
+                CoachAction.IQAMAH_ALARM, "Set ${w.prayer.displayName} alarm", w.prayer, w.week.onTime, w.prev.onTime, w.week.due, flag = dropped))
         }
         if (week.fard.missed > 0) add(Suggestion("missed", "Make up ${if (week.fard.missed == 1) "the missed prayer" else "${week.fard.missed} missed prayers"}",
-            "Log ${if (week.fard.missed == 1) "it" else "them"} as qada once prayed, so nothing is left behind.", CoachAction.QADA, "Open Qada"))
+            "Log ${if (week.fard.missed == 1) "it" else "them"} as qada once prayed, so nothing is left behind.", CoachAction.QADA, "Open Qada", now = week.fard.missed))
         val quranBefore = weeks.drop(1).any { it.quranDays > 0 }
         if ((quranBefore || week.quranDays > 0) && week.quranDays < 5) {
             val anchor = strongest?.prayer?.displayName
             add(Suggestion("quran", "One page after ${anchor ?: "a prayer"}",
                 (if (prev.quranDays > week.quranDays) "Quran on ${week.quranDays} days, down from ${prev.quranDays}. " else "Quran on ${week.quranDays} of 7 days. ") +
                     (if (anchor != null) "You're steady at $anchor, so read one page right after it." else "Pair one page with a prayer you never miss."),
-                CoachAction.NAFL, "Quran reminders"))
+                CoachAction.NAFL, "Quran reminders", strongest?.prayer, week.quranDays, prev.quranDays, 7, flag = prev.quranDays > week.quranDays))
         }
         if (prev.sunnah > 0 && week.sunnah < prev.sunnah * DROP_RATIO) {
             val linked = missedSunnah?.let { sunnahPrayer[it.id] }
             add(Suggestion("sunnah", if (missedSunnah != null) "Return to the ${missedSunnah.name.lowercase()} Sunnah" else "Return to your Sunnah",
                 "Sunnah rakaat fell from ${prev.sunnah} to ${week.sunnah}. " +
                     if (linked != null && linked == weakest?.prayer) "It was missed on the same days as late ${linked.displayName}. Fix one and you fix both." else "Pray it right beside the fard, before you get up.",
-                CoachAction.NAFL, "Open Nafl"))
+                CoachAction.NAFL, "Open Nafl", linked, week.sunnah, prev.sunnah, item = missedSunnah?.name, flag = linked != null && linked == weakest?.prayer))
         }
         if (weeks.drop(1).any { it.dhikr > 0 } && week.days.count { it.dhikr > 0 } <= 3) add(Suggestion("dhikr", "Keep a small daily dhikr",
             "Even 33 SubhanAllah after one prayer keeps the habit alive.", CoachAction.NAFL, "Open counters"))
         if (input.qadaRemaining > 0 && input.qadaGoal == 0) add(Suggestion("qada_goal", "Set a small daily qada goal",
-            "A goal of a few prayers a day turns ${fmt(input.qadaRemaining)} into a steady, reachable plan.", CoachAction.QADA, "Open Qada"))
-        return Coach(praise, out, QUOTE, QUOTE_SOURCE)
+            "A goal of a few prayers a day turns ${fmt(input.qadaRemaining)} into a steady, reachable plan.", CoachAction.QADA, "Open Qada", now = input.qadaRemaining))
+        val kind = when {
+            !hasFard && input.logs.isEmpty() -> Praise.WELCOME
+            week.fard.due == 0 -> Praise.STARTING
+            week.fard.prayed == week.fard.due -> Praise.ALL
+            week.fard.prayed >= week.fard.due - 1 -> Praise.STRONG
+            else -> Praise.SOME
+        }
+        val perfect = perPrayer.firstOrNull { it.week.due >= 7 && it.week.onTime == it.week.due }?.prayer?.takeIf { week.fard.due > 0 }
+        val best = when {
+            week.qada > 0 && weeks.drop(1).all { it.qada < week.qada } -> BestArea.QADA
+            week.quranPages > 0 && weeks.drop(1).all { it.quranPages < week.quranPages } -> BestArea.QURAN
+            week.sunnah > 0 && weeks.drop(1).all { it.sunnah < week.sunnah } -> BestArea.SUNNAH
+            else -> null
+        }
+        return Coach(praise, out, QUOTE, QUOTE_SOURCE, kind, week.fard.prayed, week.fard.due, perfect, best)
     }
 
     /** (start index, length) of the longest run of false values. */

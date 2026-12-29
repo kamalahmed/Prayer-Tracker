@@ -45,6 +45,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.kamalahmed.prayerapp.history.HistoryNav
+import com.kamalahmed.prayerapp.history.HistoryRequest
 import com.kamalahmed.prayerapp.ui.streaks.StreaksScreen
 import com.kamalahmed.prayerapp.ui.streaks.TodayTracker
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -73,6 +75,7 @@ val availableSettings = SettingsDest.entries.toSet()
 object Routes {
     const val CALENDAR = "calendar"
     const val HOLIDAYS = "holidays"
+    /** Retired Your day / Your week page; kept so old links redirect to Streaks › History. */
     const val SUMMARIES = "summaries"
 }
 
@@ -113,7 +116,7 @@ fun PrayerAppRoot() {
                     if (!spec.useRail) NavigationBar(containerColor = Card) {
                         TopDest.entries.forEach { d ->
                             NavigationBarItem(
-                                selected = current == d.route || d==TopDest.STREAKS && current?.startsWith(Routes.SUMMARIES)==true, onClick = { goTop(d) },
+                                selected = current == d.route, onClick = { goTop(d) },
                                 icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -131,7 +134,7 @@ fun PrayerAppRoot() {
                             Spacer(Modifier.weight(1f))
                             TopDest.entries.forEach { d ->
                                 NavigationRailItem(
-                                    selected = current == d.route || d==TopDest.STREAKS && current?.startsWith(Routes.SUMMARIES)==true, onClick = { goTop(d) },
+                                    selected = current == d.route, onClick = { goTop(d) },
                                     icon = { Icon(d.icon, contentDescription = null) }, label = { Text(d.label) },
                                     colors = NavigationRailItemDefaults.colors(
                                         selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -156,11 +159,21 @@ private fun AppNavHost(nav: androidx.navigation.NavHostController, back: () -> U
     LaunchedEffect(openUpdates) {
         if (openUpdates) { com.kamalahmed.prayerapp.update.UpdateNav.openRequested.value = false; nav.navigate(SettingsDest.APP.route) }
     }
+    val openHistory: (HistoryRequest) -> Unit = { request ->
+        HistoryNav.open(request)
+        if (nav.currentDestination?.route != TopDest.STREAKS.route) {
+            nav.navigate(TopDest.STREAKS.route) {
+                popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
     val summaryRequest by com.kamalahmed.prayerapp.summary.SummaryNav.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(summaryRequest) {
         summaryRequest?.let { request ->
-            nav.navigate("${Routes.SUMMARIES}?kind=${request.kind.name}&date=${request.anchor}") { launchSingleTop=true }
             com.kamalahmed.prayerapp.summary.SummaryNav.openRequested.value=null
+            openHistory(HistoryNav.fromSummary(request))
         }
     }
     NavHost(nav, startDestination = TopDest.PRAYERS.route) {
@@ -168,19 +181,20 @@ private fun AppNavHost(nav: androidx.navigation.NavHostController, back: () -> U
             Column(Modifier.fillMaxSize()) {
                 com.kamalahmed.prayerapp.update.TodayUpdateBanner()
                 Box(Modifier.weight(1f)) { PrayersScreen(trackerContent = {
-                    Column { TodayTracker();androidx.compose.material3.TextButton(onClick={nav.navigate(Routes.SUMMARIES)}) { Text("Your day & week  →") } }
+                    Column { TodayTracker(); com.kamalahmed.prayerapp.ui.history.HistoryLink { openHistory(HistoryNav.today()) } }
                 }) }
             }
         }
-        composable(TopDest.STREAKS.route) { StreaksScreen(onSummaries={nav.navigate(Routes.SUMMARIES)}, onOpenSettings={ nav.navigate(it.route) }) }
+        composable(TopDest.STREAKS.route) { StreaksScreen(onOpenSettings={ nav.navigate(it.route) }) }
         composable(Routes.SUMMARIES+"?kind={kind}&date={date}",arguments=listOf(
             androidx.navigation.navArgument("kind") { type=androidx.navigation.NavType.StringType;defaultValue="DAY" },
             androidx.navigation.navArgument("date") { type=androidx.navigation.NavType.StringType;defaultValue="" },
         )) { entry ->
-            val kind=com.kamalahmed.prayerapp.summary.SummaryKind.entries.firstOrNull { it.name==entry.arguments?.getString("kind") }
-            val date=runCatching { java.time.LocalDate.parse(entry.arguments?.getString("date")) }.getOrNull()
-            val initial=if(kind!=null && date!=null) com.kamalahmed.prayerapp.summary.SummaryRequest(kind,date) else null
-            MaxWidth { com.kamalahmed.prayerapp.summary.SummaryScreen(back,initial) }
+            LaunchedEffect(entry) {
+                val request = HistoryNav.fromLegacyRoute(entry.arguments?.getString("kind"), entry.arguments?.getString("date"))
+                nav.popBackStack()
+                openHistory(request)
+            }
         }
         composable(TopDest.TIMES.route) {
             TimesScreen(onCalendar = { nav.navigate(Routes.CALENDAR) }, onHolidays = { nav.navigate(Routes.HOLIDAYS) })

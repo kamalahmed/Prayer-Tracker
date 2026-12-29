@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kamalahmed.prayerapp.core.safety.AppErrors
 import com.kamalahmed.prayerapp.core.safety.guard
 import com.kamalahmed.prayerapp.nafl.*
-import com.kamalahmed.prayerapp.tracker.StatsPeriod
 import com.kamalahmed.prayerapp.ui.adaptive.LocalAdaptive
 import com.kamalahmed.prayerapp.ui.streaks.*
 import com.kamalahmed.prayerapp.ui.theme.AccentGreen
@@ -42,7 +41,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun NaflScreen(vm: NaflViewModel = hiltViewModel(), onSummaries: ()->Unit={}) {
+fun NaflScreen(vm: NaflViewModel = hiltViewModel(), onHistory: (() -> Unit)? = null) {
     val state by vm.state.collectAsStateWithLifecycle()
     val failed by vm.loadFailed.collectAsStateWithLifecycle()
     val s = state
@@ -53,7 +52,7 @@ fun NaflScreen(vm: NaflViewModel = hiltViewModel(), onSummaries: ()->Unit={}) {
         }
         return
     }
-    NaflContent(s, vm::log, vm::item, vm::add, vm::reminder, vm::removeReminder, vm::period, vm::shift, vm::day, vm::addTyped, onSummaries)
+    NaflContent(s, vm::log, vm::item, vm::add, vm::reminder, vm::removeReminder, vm::day, vm::addTyped, onHistory)
 }
 
 /** Stateless dashboard boundary so every editor and layout can be exercised without Hilt. */
@@ -65,13 +64,10 @@ fun NaflContent(
     onAdd: (String) -> Unit = {},
     onReminder: (QuranReminder) -> Unit = {},
     onRemoveReminder: (Long) -> Unit = {},
-    onPeriod: (StatsPeriod) -> Unit = {},
-    onShift: (Long) -> Unit = {},
     onDay: (LocalDate) -> Unit = {},
     onAddTyped: (String,String,Int) -> Unit = { name, _, _ -> onAdd(name) },
-    onSummaries: ()->Unit={},
+    onHistory: (() -> Unit)? = null,
 ) {
-    var overview by rememberSaveable { mutableStateOf(false) }
     var editingLog by remember { mutableStateOf<NaflItem?>(null) }
     var customize by rememberSaveable { mutableStateOf(false) }
     var editItem by remember { mutableStateOf<NaflItem?>(null) }
@@ -116,10 +112,7 @@ fun NaflContent(
     reminder?.let { r -> ReminderEditor(r, { reminder = null }) { saveReminder(it); reminder = null }; return }
     val done = NaflStats.rakaat(dayLogs.values.toList())
     Column(Modifier.fillMaxSize()) {
-      NaflModeSwitch(overview,{overview=it})
-      if(overview) {
-          NaflOverview(s,onPeriod,onShift,{onDay(it);overview=false},onSummaries,Modifier.weight(1f))
-      } else Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+      Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Panel {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ProgressRing(done / 12f, 108.dp, AccentGreen, stroke = 12.dp) {
@@ -145,6 +138,7 @@ fun NaflContent(
                 TextButton(onClick = { onDay(s.day.plusDays(1)) }, enabled = s.day < s.today, modifier = Modifier.semantics { contentDescription = "Next logging day" }) { Text("›") }
             }
             if (s.day != s.today) TextButton(onClick = { onDay(s.today) }) { Text("Back to today") }
+            if (onHistory != null) TextButton(onClick = onHistory) { Text(androidx.compose.ui.res.stringResource(com.kamalahmed.prayerapp.R.string.nafl_see_history)) }
         }
         val blocks = listOf<@Composable () -> Unit>(
             { Panel("Daily Sunnah", "12 rakaat: 2 before Fajr, 4 + 2 Dhuhr, 2 after Maghrib, 2 after Isha") {

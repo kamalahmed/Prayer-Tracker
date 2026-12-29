@@ -107,19 +107,19 @@ class Phase21UiTest {
 
     @Test fun insightsCoachDeepLinksToIqamahAlarmAndHideCoachPersists() {
         AppErrors.latest.value = null
-        settle(); click("Streaks"); click("Insights")
-        awaitText("At a glance"); awaitText("Your coach")
-        click("Per prayer"); awaitText("Dots = on time")
+        settle(); click("Streaks")
+        awaitText("Bring Fajr back on time")
         scrollTo("Bring Fajr back on time")
         click("Set Fajr alarm")
         awaitText("Show iqamah times") // Settings › Iqama (before-iqamah alarm per prayer)
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; settle()
-        awaitText("Your coach")
+        awaitText("More tips")
+        click("More tips")
         scrollTo("Hide coach"); click("Hide coach")
-        awaitText("Coach hidden")
+        awaitText("Show coach")
         val prefs = ApplicationProvider.getApplicationContext<android.content.Context>().getSharedPreferences("insights", android.content.Context.MODE_PRIVATE)
         assertEquals(true, prefs.getBoolean("coach_hidden", false))
-        click("Show coach"); awaitText("Your coach")
+        click("Show coach"); awaitText("More tips")
         assertNull("error: ${AppErrors.latest.value}", AppErrors.latest.value)
     }
 }

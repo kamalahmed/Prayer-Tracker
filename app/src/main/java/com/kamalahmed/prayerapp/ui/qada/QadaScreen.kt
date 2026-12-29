@@ -100,10 +100,8 @@ import com.kamalahmed.prayerapp.qada.QadaPrayer
 import com.kamalahmed.prayerapp.qada.QadaReport
 import com.kamalahmed.prayerapp.qada.QadaStats
 import com.kamalahmed.prayerapp.ui.adaptive.LocalAdaptive
-import com.kamalahmed.prayerapp.ui.streaks.BarSlot
 import com.kamalahmed.prayerapp.ui.streaks.Panel
 import com.kamalahmed.prayerapp.ui.streaks.ProgressRing
-import com.kamalahmed.prayerapp.ui.streaks.StackedBarChart
 import com.kamalahmed.prayerapp.ui.theme.AccentGreen
 import com.kamalahmed.prayerapp.ui.theme.AccentGreenDim
 import com.kamalahmed.prayerapp.ui.theme.Card
@@ -140,7 +138,7 @@ data class QadaSnack(val id: Long, val title: String, val detail: String, val ca
 
 /** Qada (make-up of missed prayers): numbered sections — overview, log today, history, progress, pace, settings. */
 @Composable
-fun QadaScreen(vm: QadaViewModel = hiltViewModel()) {
+fun QadaScreen(vm: QadaViewModel = hiltViewModel(), onHistory: (() -> Unit)? = null) {
     val st by vm.state.collectAsStateWithLifecycle()
     val s = st ?: return
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -188,7 +186,7 @@ fun QadaScreen(vm: QadaViewModel = hiltViewModel()) {
         }
         blocks += { Section(3, "History", "one row per day") { HistoryCard(s, vm, onUndo) } }
         blocks += { Section(4, "Progress by prayer", "done / owed") { PerPrayer(r.lines) } }
-        blocks += { Section(5, "Pace & finish", "last 30 days") { PaceCard(r) } }
+        blocks += { Section(5, "Pace & finish", "last 30 days") { PaceCard(r, onHistory) } }
         blocks += {
             SettingsSection(s.config.dailyGoal, s.config.reminder, s.config.reminderMinute, s.haptics, vm,
                 onEdit = { editing = true }, onReset = { confirmReset = true })
@@ -572,12 +570,10 @@ internal fun finishAt(remaining: Int, perDay: Double, today: LocalDate): LocalDa
     if (perDay <= 0.0 || remaining <= 0) null else today.plusDays(ceil(remaining / perDay).toLong().coerceAtMost(365L * 200))
 
 @Composable
-private fun PaceCard(r: QadaReport) {
+private fun PaceCard(r: QadaReport, onHistory: (() -> Unit)?) {
     val f = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
     val today = LocalDate.now()
     val target = if (r.goal > 0) r.goal else 5
-    var chart by rememberSaveable { mutableStateOf(false) }
-    var monthly by rememberSaveable { mutableStateOf(false) }
     QCard {
         if (r.hasDebt && r.remaining == 0) {
             Text("All recorded qada is complete. MashaAllah!", color = AccentGreen, fontWeight = FontWeight.SemiBold)
@@ -592,20 +588,7 @@ private fun PaceCard(r: QadaReport) {
         }
         Text("Made up so far ≈ ${QadaStats.span(r.daysEquivalent.toInt())} of prayers (5 prayers = 1 day)",
             style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.padding(top = 10.dp))
-        TextButton(onClick = { chart = !chart }) { Text(if (chart) "Hide chart" else "Show weekly / monthly chart") }
-        if (chart) {
-            SingleChoiceSegmentedButtonRow(Modifier.padding(bottom = 10.dp)) {
-                listOf("Weeks", "Months").forEachIndexed { i, l ->
-                    SegmentedButton(selected = monthly == (i == 1), onClick = { monthly = i == 1 }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(l) }
-                }
-            }
-            val data = if (monthly) r.monthly else r.weekly
-            if (data.all { it.second == 0 }) Text("No make-up prayers logged in this range yet.", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-            else StackedBarChart(data.map { (d, n) ->
-                val label = if (monthly) d.month.getDisplayName(TextStyle.SHORT, Locale.getDefault()).take(1) else "${d.dayOfMonth}/${d.monthValue}"
-                BarSlot(label, listOf(n to AccentGreen), true, "$label: $n")
-            })
-        }
+        if (onHistory != null) TextButton(onClick = onHistory) { Text(androidx.compose.ui.res.stringResource(com.kamalahmed.prayerapp.R.string.qada_see_history)) }
     }
 }
 

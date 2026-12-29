@@ -62,7 +62,7 @@ abstract class AllScreensSmoke(private val listDetail: Boolean) {
     @Test fun everyTabAndSettingsPageOpensWithoutCrashing() {
         AppErrors.latest.value = null
         settle()
-        tabs.forEach { clickFirst(it); if (it == "Qibla") awaitText("from true north"); assertNull("error on tab $it: ${AppErrors.latest.value}", AppErrors.latest.value) }
+        tabs.forEach { clickFirst(it); if (it == "Qibla") { awaitText("from North"); awaitText("Got it"); clickFirst("Got it") }; assertNull("error on tab $it: ${AppErrors.latest.value}", AppErrors.latest.value) }
         for ((p, marker) in pages) {
             clickFirst("Settings")
             compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(p) and hasClickAction())

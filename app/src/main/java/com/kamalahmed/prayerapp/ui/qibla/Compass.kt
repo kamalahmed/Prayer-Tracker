@@ -2,8 +2,7 @@ package com.kamalahmed.prayerapp.ui.qibla
 
 import android.hardware.Sensor
 import android.hardware.SensorManager
-import android.view.Surface
-import kotlin.math.atan2
+import com.kamalahmed.prayerapp.core.prayer.CompassHeading
 import kotlin.math.sqrt
 
 /**
@@ -37,28 +36,14 @@ object CompassSelector {
 }
 
 /** What the Qibla screen should tell the user. */
-enum class CompassStatus { WAITING, OK, CALIBRATE, NO_DATA, NO_MAGNETOMETER }
+enum class CompassStatus { WAITING, OK, CALIBRATE, INTERFERENCE, NO_DATA, NO_MAGNETOMETER }
 
 object CompassMath {
     /** Screen "up" direction in device coordinates for a display rotation. */
-    fun screenUp(rotation: Int): FloatArray = when (rotation) {
-        Surface.ROTATION_90 -> floatArrayOf(-1f, 0f, 0f)
-        Surface.ROTATION_180 -> floatArrayOf(0f, -1f, 0f)
-        Surface.ROTATION_270 -> floatArrayOf(1f, 0f, 0f)
-        else -> floatArrayOf(0f, 1f, 0f)
-    }
+    fun screenUp(rotation: Int): FloatArray = CompassHeading.screenUp(rotation)
 
-    /**
-     * Magnetic azimuth (0..360, clockwise from magnetic north) of the screen-up direction, from a rotation
-     * matrix whose rows are East, North, Up expressed in device coordinates (as SensorManager returns).
-     */
-    fun azimuthFromMatrix(r: FloatArray, rotation: Int): Float? {
-        val u = screenUp(rotation)
-        val e = r[0] * u[0] + r[1] * u[1] + r[2] * u[2]
-        val n = r[3] * u[0] + r[4] * u[1] + r[5] * u[2]
-        if (e * e + n * n < 1e-6f) return null // screen-up points straight up/down: azimuth undefined
-        return norm(Math.toDegrees(atan2(e.toDouble(), n.toDouble())).toFloat())
-    }
+    /** Magnetic azimuth (0..360, clockwise from magnetic north) for any pose and display rotation. */
+    fun azimuthFromMatrix(r: FloatArray, rotation: Int): Float? = CompassHeading.heading(r, rotation)
 
     /** Same as SensorManager.getRotationMatrix (rows E, N, Up), but pure Kotlin so it is unit-testable. Null when degenerate. */
     fun rotationMatrix(gravity: FloatArray, geomagnetic: FloatArray): FloatArray? {
@@ -84,9 +69,11 @@ object CompassMath {
 
     fun trueHeading(magnetic: Float, declination: Float) = norm(magnetic + declination)
 
-    fun status(source: CompassSource?, gotData: Boolean, accuracy: Int, waitedMs: Long): CompassStatus = when {
+    fun status(source: CompassSource?, gotData: Boolean, accuracy: Int, waitedMs: Long, headingErrorDeg: Float? = null, field: Float? = null): CompassStatus = when {
         source == null -> CompassStatus.NO_MAGNETOMETER
         !gotData -> if (waitedMs > 3_000) CompassStatus.NO_DATA else CompassStatus.WAITING
+        CompassHeading.quality(accuracy, headingErrorDeg, field) == CompassHeading.Quality.INTERFERENCE -> CompassStatus.INTERFERENCE
+        CompassHeading.quality(accuracy, headingErrorDeg, field) == CompassHeading.Quality.CALIBRATE -> CompassStatus.CALIBRATE
         accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE || accuracy == SensorManager.SENSOR_STATUS_ACCURACY_LOW -> CompassStatus.CALIBRATE
         else -> CompassStatus.OK
     }
