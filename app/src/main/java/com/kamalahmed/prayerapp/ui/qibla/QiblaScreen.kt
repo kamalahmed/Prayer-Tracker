@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -102,6 +103,7 @@ data class QiblaUi(
 ) {
     val live get() = status == CompassStatus.OK || status == CompassStatus.CALIBRATE || status == CompassStatus.INTERFERENCE
     val turn get() = CompassHeading.diff(qibla, heading)
+    val unreliable get() = status == CompassStatus.CALIBRATE || status == CompassStatus.INTERFERENCE
 }
 
 @Composable
@@ -122,9 +124,10 @@ fun QiblaScreen(vm: QiblaViewModel = hiltViewModel(), onOpenLocation: () -> Unit
     val cues = remember(qibla) { CompassHaptics() }
     var aligned by remember(qibla) { mutableStateOf(false) }
     val heading = reading.heading
-    LaunchedEffect(heading, live, cues) {
-        if (!live) { aligned = false; return@LaunchedEffect }
-        when (cues.update(heading, qibla, SystemClock.elapsedRealtime())) {
+    val trusted = reading.trusted
+    LaunchedEffect(heading, live, trusted, cues) {
+        if (!live) { cues.update(heading, qibla, SystemClock.elapsedRealtime(), false); aligned = false; return@LaunchedEffect }
+        when (cues.update(heading, qibla, SystemClock.elapsedRealtime(), trusted)) {
             CompassHaptics.Cue.TICK -> if (hapticsOn) QadaFeedback.play(ctx, QadaFeedback.Kind.UNDO)
             CompassHaptics.Cue.ALIGNED -> if (hapticsOn) QadaFeedback.play(ctx, QadaFeedback.Kind.GOAL)
             CompassHaptics.Cue.NONE -> Unit
@@ -149,26 +152,34 @@ fun QiblaScreen(vm: QiblaViewModel = hiltViewModel(), onOpenLocation: () -> Unit
 
     val ui = QiblaUi(
         qibla, distance, com.kamalahmed.prayerapp.core.i18n.cityLabel(s.cityName), heading, reading.unwrapped, status, reading.quality,
-        CompassHeading.accuracyPercent(reading.quality, reading.headingError), aligned && live, hapticsOn, reading.source, reading.field,
+        reading.accuracyPct, aligned && trusted, hapticsOn, reading.source, reading.field,
     )
-    QiblaContent(ui, onOpenLocation, onHelp = { sheet = "help" }, onCalibrate = { sheet = "calibrate" }) { LocationNote(s) }
+    val diag = sheet == "diagnostics"
+    LaunchedEffect(diag) { reading.diagnosticsOn = diag }
+    QiblaContent(ui, onOpenLocation, onHelp = { sheet = "help" }, onCalibrate = { sheet = "calibrate" }, onDiagnostics = { sheet = "diagnostics" }) { LocationNote(s) }
     when (sheet) {
         "help" -> QiblaHelpSheet(hapticsOn, { hapticsOn = it; QadaFeedback.setEnabled(ctx, it) }) {
             sheet = null
             guard("Qibla", "save help flag") { ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HOWTO, true).apply() }
         }
         "calibrate" -> QiblaCalibrateSheet(ui) { sheet = null }
+        "diagnostics" -> QiblaDiagnosticsSheet(reading.diagnostics, ui) { sheet = null }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun QiblaContent(
     ui: QiblaUi,
     onOpenLocation: () -> Unit = {},
     onHelp: () -> Unit = {},
     onCalibrate: () -> Unit = {},
+    onDiagnostics: () -> Unit = {},
     locationNote: @Composable () -> Unit = {},
 ) {
+    // Whatever the caller passes, an untrustworthy compass never shows "aligned".
+    @Suppress("NAME_SHADOWING")
+    val ui = if (ui.aligned && ui.status != CompassStatus.OK) ui.copy(aligned = false) else ui
     val deg = ui.qibla.roundToInt() % 360
     val km = remember(ui.distanceKm, L.isBangla) { NumberFormat.getIntegerInstance(L.locale).format(ui.distanceKm) }
     val topBar: @Composable () -> Unit = {
@@ -183,7 +194,11 @@ fun QiblaContent(
                 Text(stringResource(R.string.qibla_change_location), style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = onHelp, modifier = Modifier.size(44.dp).clip(CircleShape).background(Card)) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(Card)
+                    .combinedClickable(role = Role.Button, onClick = onHelp, onLongClick = onDiagnostics),
+                contentAlignment = Alignment.Center,
+            ) {
                 Icon(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.qibla_help))
             }
         }
@@ -202,9 +217,9 @@ fun QiblaContent(
                     Fact(stringResource(R.string.qibla_degrees, deg), stringResource(R.string.qibla_from_north_label), Gold, Modifier.weight(1f))
                     Fact(stringResource(R.string.qibla_km, km), stringResource(R.string.qibla_to_makkah), Color.White, Modifier.weight(1f))
                 }
-                Instructions(ui, TextAlign.Start)
+                Instructions(ui, TextAlign.Start, onCalibrate)
                 Accuracy(ui, onCalibrate)
-                if (ui.live) HapticHint(ui)
+                if (ui.live && !ui.unreliable) HapticHint(ui)
                 locationNote()
                 OrientationCard(onHelp)
             }
@@ -222,10 +237,10 @@ fun QiblaContent(
                     if (ui.city.isNotBlank()) Text(ui.city, color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
                 Dial(ui, dial)
-                Instructions(ui, TextAlign.Center)
+                Instructions(ui, TextAlign.Center, onCalibrate)
                 Text(stringResource(R.string.qibla_summary, deg, km), fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
                 Accuracy(ui, onCalibrate)
-                if (ui.live) HapticHint(ui)
+                if (ui.live && !ui.unreliable) HapticHint(ui)
                 locationNote()
                 Spacer(Modifier.height(4.dp))
                 OrientationCard(onHelp)
@@ -246,6 +261,7 @@ private fun Fact(value: String, label: String, color: Color, modifier: Modifier)
 private fun turnLabel(ui: QiblaUi): String {
     val off = abs(ui.turn).roundToInt()
     return when {
+        ui.unreliable -> stringResource(R.string.qibla_unreliable)
         ui.aligned -> stringResource(R.string.qibla_aligned)
         ui.turn > 0 -> stringResource(R.string.qibla_turn_right_deg, off)
         else -> stringResource(R.string.qibla_turn_left_deg, off)
@@ -253,9 +269,16 @@ private fun turnLabel(ui: QiblaUi): String {
 }
 
 @Composable
-private fun Instructions(ui: QiblaUi, align: TextAlign) {
+private fun Instructions(ui: QiblaUi, align: TextAlign, onCalibrate: () -> Unit) {
     Column(horizontalAlignment = if (align == TextAlign.Center) Alignment.CenterHorizontally else Alignment.Start) {
-        if (ui.live) {
+        if (ui.unreliable) {
+            if (align == TextAlign.Start) Text(turnLabel(ui), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = Gold, textAlign = align)
+            Text(stringResource(R.string.qibla_unreliable_hint), color = TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = align)
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = onCalibrate, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Color.Black)) {
+                Text(stringResource(R.string.qibla_fix_now), fontWeight = FontWeight.Bold)
+            }
+        } else if (ui.live) {
             if (!ui.aligned || align == TextAlign.Start) {
                 Text(turnLabel(ui), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = if (ui.aligned) AccentGreen else Color.White, textAlign = align)
             }
@@ -368,7 +391,7 @@ private fun Dial(ui: QiblaUi, d: Float) {
             }
             val arcR = r + 2.dp.toPx()
             if (ui.aligned) drawCircle(AccentGreen, arcR, style = Stroke(3.dp.toPx()))
-            else if (ui.live) drawArc(AccentGreen.copy(alpha = 0.7f), -90f, ui.turn, false, Offset(center.x - arcR, center.y - arcR), Size(arcR * 2, arcR * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            else if (ui.live && !ui.unreliable) drawArc(AccentGreen.copy(alpha = 0.7f), -90f, ui.turn, false, Offset(center.x - arcR, center.y - arcR), Size(arcR * 2, arcR * 2), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             // Fixed pointer at the top.
             val tw = r * 0.07f
             val tip = Offset(center.x, center.y - r - 3.dp.toPx())
@@ -386,6 +409,8 @@ private fun Dial(ui: QiblaUi, d: Float) {
                     Text(stringResource(R.string.qibla_degrees, ui.qibla.roundToInt() % 360), fontSize = (d / 8f).coerceIn(24f, 52f).sp, fontWeight = FontWeight.Medium, color = Gold)
                     Text(stringResource(R.string.qibla_static_center), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
                 }
+                ui.unreliable -> Text(stringResource(R.string.qibla_unreliable), color = Gold, fontWeight = FontWeight.SemiBold, fontSize = (d / 16f).coerceIn(13f, 24f).sp,
+                    lineHeight = (d / 13f).coerceIn(16f, 28f).sp, textAlign = TextAlign.Center)
                 ui.aligned -> {
                     Box(Modifier.size((d / 8f).coerceIn(26f, 48f).dp).clip(CircleShape).background(AccentGreen), contentAlignment = Alignment.Center) {
                         Icon(Icons.Filled.Check, null, tint = Color.Black)
@@ -522,6 +547,7 @@ fun QiblaCalibrateSheet(ui: QiblaUi, onClose: () -> Unit) {
             ui.field?.let { Text(stringResource(R.string.qibla_field, it.roundToInt()), color = TextSecondary, style = MaterialTheme.typography.bodySmall) }
             Step(1, stringResource(R.string.qibla_cal1))
             Step(2, stringResource(R.string.qibla_cal2))
+            Step(3, stringResource(R.string.qibla_cal3))
             Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = Color.Black)) {
                 Text(stringResource(R.string.action_done), fontWeight = FontWeight.Bold)
             }

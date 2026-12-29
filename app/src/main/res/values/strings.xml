@@ -73,7 +73,7 @@
     <string name="qibla_q_interference">Interference</string>
     <string name="qibla_cal1">Move the phone in a figure-8 a few times.</string>
     <string name="qibla_cal2">Step away from metal, electronics and magnetic cases.</string>
-    <string name="qibla_field">Magnetic field: %1$d µT (normal is about 20–70)</string>
+    <string name="qibla_field">Magnetic field: %1$d µT (normal is about 25–65)</string>
     <string name="action_done">Done</string>
     <string name="action_retry">Retry</string>
     <!-- Summary notifications -->
@@ -1237,4 +1237,42 @@
 
     <string name="fmt_lakh">%1$s lakh</string>
     <string name="fmt_crore">%1$s crore</string>
+    <string name="qibla_unreliable">Compass not reliable</string>
+    <string name="qibla_unreliable_hint">The direction shown may be wrong. Fix the compass before you use it to pray.</string>
+    <string name="qibla_fix_now">Fix compass</string>
+    <string name="qibla_cal3">On a foldable phone, calibrate again after folding or unfolding it.</string>
+    <string name="qibla_diag_title">Compass diagnostics</string>
+    <string name="qibla_diag_note">Azimuths are measured from magnetic north. The shown heading adds declination.</string>
+    <string name="qibla_diag_sensor">Sensor</string>
+    <string name="qibla_diag_source">Source</string>
+    <string name="qibla_diag_magnetic">Magnetic azimuth (accel + magnetometer)</string>
+    <string name="qibla_diag_rv">Rotation vector azimuth</string>
+    <string name="qibla_diag_drift">Difference between them</string>
+    <string name="qibla_diag_shown">Shown heading (true north)</string>
+    <string name="qibla_diag_decl">Declination</string>
+    <string name="qibla_diag_field">Field strength</string>
+    <string name="qibla_diag_mag_acc">Magnetometer accuracy</string>
+    <string name="qibla_diag_rv_acc">Rotation vector accuracy</string>
+    <string name="qibla_diag_err">Estimated heading error</string>
+    <string name="qibla_diag_pitch">Pitch</string>
+    <string name="qibla_diag_roll">Roll</string>
+    <string name="qibla_diag_rotation">Display rotation</string>
+    <string name="qibla_diag_screen">Screen</string>
+    <string name="qibla_diag_fold">Fold posture</string>
+    <string name="qibla_diag_status">Status</string>
+    <string name="qibla_diag_none">—</string>
+    <string name="qibla_diag_deg">%1$s°</string>
+    <string name="qibla_diag_ut">%1$s µT</string>
+    <string name="qibla_diag_screen_value">%1$s × %2$s dp · #%3$s</string>
+    <string name="qibla_diag_sensor_value">%1$s · type %2$s</string>
+    <string name="qibla_acc_unreliable">Unreliable</string>
+    <string name="qibla_acc_low">Low</string>
+    <string name="qibla_acc_medium">Medium</string>
+    <string name="qibla_acc_high">High</string>
+    <string name="qibla_fold_closed">Folded</string>
+    <string name="qibla_fold_half">Half open</string>
+    <string name="qibla_fold_open">Unfolded</string>
+    <string name="qibla_fold_unknown">Not reported</string>
+    <string name="qibla_fold_value">%1$s (%2$s°)</string>
+    <string name="qibla_diag_copy">Copy</string>
 </resources>

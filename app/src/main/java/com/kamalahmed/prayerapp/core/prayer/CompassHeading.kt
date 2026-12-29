@@ -54,29 +54,52 @@ object CompassHeading {
     fun heading(r: FloatArray, rotation: Int): Float? {
         val up = toWorld(r, screenUp(rotation))
         val back = floatArrayOf(-r[2], -r[5], -r[8])
-        val upLevel = hypot(up[0], up[1])
-        val backLevel = hypot(back[0], back[1])
         // Only hand over to the back axis while the top of the screen is raised (the normal way a phone is held).
-        val wBack = if (up[2] > 0f) smoothstep(0.25f, 0.75f, up[2]) else 0f
+        // The top edge is used alone up to 30° of tilt and the back axis alone from about 72°.
+        val wBack = if (up[2] > 0f) smoothstep(0.5f, 0.95f, up[2]) else 0f
         val wUp = 1f - wBack
-        var e = 0f; var n = 0f
-        if (upLevel > 1e-4f) { e += wUp * up[0] / upLevel; n += wUp * up[1] / upLevel }
-        if (backLevel > 1e-4f) { e += wBack * back[0] / backLevel; n += wBack * back[1] / backLevel }
+        // Raw horizontal projections: a short projection is unreliable, so it must not be stretched to full length.
+        val e = wUp * up[0] + wBack * back[0]
+        val n = wUp * up[1] + wBack * back[1]
         if (e * e + n * n < 1e-4f) return null
         return norm(Math.toDegrees(atan2(e.toDouble(), n.toDouble())).toFloat())
     }
+
+    /** Tilt of the top of the screen above the horizon, in degrees (0 flat, 90 upright). */
+    fun pitch(r: FloatArray, rotation: Int): Float =
+        Math.toDegrees(kotlin.math.asin(toWorld(r, screenUp(rotation))[2].coerceIn(-1f, 1f).toDouble())).toFloat()
+
+    /** Tilt of the right edge of the screen above the horizon, in degrees. */
+    fun roll(r: FloatArray, rotation: Int): Float =
+        Math.toDegrees(kotlin.math.asin(toWorld(r, screenRight(rotation))[2].coerceIn(-1f, 1f).toDouble())).toFloat()
 
     private fun smoothstep(a: Float, b: Float, x: Float): Float {
         val t = ((x - a) / (b - a)).coerceIn(0f, 1f); return t * t * (3 - 2 * t)
     }
 
-    /** Approximate accuracy percentage shown under the dial. */
-    fun accuracyPercent(q: Quality, headingErrorDeg: Float?): Int = when (q) {
-        Quality.INTERFERENCE -> 20
-        Quality.CALIBRATE -> 30
-        Quality.FAIR -> 60
-        Quality.GOOD -> headingErrorDeg?.let { (100 - it * 2).toInt().coerceIn(70, 99) } ?: 90
+    /** Approximate accuracy percentage shown under the dial. Never high while any warning is active. */
+    fun accuracyPercent(q: Quality, headingErrorDeg: Float?, fieldMicroTesla: Float? = 45f, driftDeg: Float? = null): Int {
+        val base = when (q) {
+            Quality.INTERFERENCE -> 20
+            Quality.CALIBRATE -> 30
+            Quality.FAIR -> 60
+            Quality.GOOD -> headingErrorDeg?.let { (100 - it * 2).toInt().coerceIn(70, 95) } ?: 80
+        }
+        var pct = base
+        if (fieldMicroTesla == null) pct = minOf(pct, 60)
+        else {
+            val margin = minOf(fieldMicroTesla - FIELD_MIN, FIELD_MAX - fieldMicroTesla)
+            if (margin < 5f) pct = minOf(pct, 60)
+        }
+        if (driftDeg != null && abs(driftDeg) > 10f) pct = minOf(pct, (100 - abs(driftDeg) * 2).toInt().coerceIn(20, 80))
+        return pct
     }
+
+    const val FIELD_MIN = 25f
+    const val FIELD_MAX = 65f
+
+    fun fieldDisturbed(fieldMicroTesla: Float?): Boolean =
+        fieldMicroTesla != null && (fieldMicroTesla < FIELD_MIN || fieldMicroTesla > FIELD_MAX)
 
     fun norm(d: Float): Float { val x = d % 360f; val y = if (x < 0) x + 360f else x; return if (y >= 360f) 0f else y }
 
@@ -92,12 +115,69 @@ object CompassHeading {
      * [magAccuracy] is SensorManager's 0..3 for the magnetometer (null if unknown).
      * [headingErrorDeg] is rotation-vector values[4] in degrees (null if unavailable).
      */
-    fun quality(magAccuracy: Int?, headingErrorDeg: Float?, fieldMicroTesla: Float?): Quality = when {
-        fieldMicroTesla != null && (fieldMicroTesla < 20f || fieldMicroTesla > 70f) -> Quality.INTERFERENCE
+    fun quality(magAccuracy: Int?, headingErrorDeg: Float?, fieldMicroTesla: Float?, drift: Boolean = false): Quality = when {
+        fieldDisturbed(fieldMicroTesla) -> Quality.INTERFERENCE
         magAccuracy != null && magAccuracy <= 1 -> Quality.CALIBRATE
         headingErrorDeg != null && headingErrorDeg > 30f -> Quality.CALIBRATE
-        magAccuracy == 2 || (headingErrorDeg != null && headingErrorDeg > 15f) -> Quality.FAIR
+        drift -> Quality.CALIBRATE
+        magAccuracy == 2 || magAccuracy == null || fieldMicroTesla == null || (headingErrorDeg != null && headingErrorDeg > 15f) -> Quality.FAIR
         else -> Quality.GOOD
+    }
+
+    /** Only a trustworthy reading may claim that the user faces the Qibla. */
+    fun canAlign(q: Quality): Boolean = q == Quality.GOOD || q == Quality.FAIR
+}
+
+/**
+ * Watches whether the fused rotation vector has drifted away from the direct accelerometer + magnetometer heading.
+ * A disagreement must persist while the phone is held fairly still before it counts.
+ */
+class DriftMonitor(private val limitDeg: Float = 20f, private val holdSeconds: Float = 3f) {
+    var offset: Float? = null; private set
+    var drifting = false; private set
+    private var badFor = 0f
+    private var goodFor = 0f
+    private var lastFused: Float? = null
+
+    fun reset() { offset = null; drifting = false; badFor = 0f; goodFor = 0f; lastFused = null }
+
+    fun update(fused: Float, magnetic: Float, dtSeconds: Float) {
+        val dt = dtSeconds.coerceIn(0f, 0.5f)
+        val d = CompassHeading.diff(fused, magnetic)
+        val prevFused = lastFused
+        lastFused = fused
+        val rate = if (prevFused == null || dt <= 0f) 0f else abs(CompassHeading.diff(fused, prevFused)) / dt
+        // While turning, the slower raw magnetometer lags behind; that lag is not drift.
+        if (rate > 30f) return
+        val o = offset?.let { it + CompassHeading.diff(d, it) * (1f - exp(-dt / 1f)) } ?: d
+        offset = o
+        if (abs(o) > limitDeg) { badFor += dt; goodFor = 0f; if (badFor >= holdSeconds) drifting = true }
+        else if (abs(o) < limitDeg * 0.6f) { goodFor += dt; badFor = 0f; if (goodFor >= 1f) drifting = false }
+    }
+}
+
+/**
+ * Tracks the accuracy levels reported by the magnetometer and the fused sensor.
+ * Some drivers put 0 on every sample, so a 0 sample only counts once that sensor has reported a real level.
+ */
+class AccuracyTracker {
+    private val levels = HashMap<Int, Int>()
+    private val seenReal = HashSet<Int>()
+
+    /** The magnetometer's level when it reports one, otherwise the fused sensor's. */
+    fun value(magnetometer: Int): Int? = levels[magnetometer] ?: levels.values.minOrNull()
+    fun of(type: Int): Int? = levels[type]
+
+    fun onChanged(type: Int, accuracy: Int) {
+        if (accuracy !in 0..3) return
+        if (accuracy > 0) seenReal += type
+        levels[type] = accuracy
+    }
+
+    fun onSample(type: Int, accuracy: Int) {
+        if (accuracy !in 0..3) return
+        if (accuracy > 0) { seenReal += type; levels[type] = accuracy }
+        else if (type in seenReal) levels[type] = 0
     }
 }
 
@@ -130,9 +210,9 @@ class HeadingFilter(private val stillTau: Float = 0.45f, private val turnTau: Fl
 class AlignmentGate(private val enter: Float = 3f, private val exit: Float = 6f) {
     var aligned = false; private set
     /** Returns true only on the transition into alignment. */
-    fun update(offBy: Float): Boolean {
+    fun update(offBy: Float, trusted: Boolean = true): Boolean {
         val was = aligned
-        aligned = if (was) abs(offBy) <= exit else abs(offBy) <= enter
+        aligned = trusted && if (was) abs(offBy) <= exit else abs(offBy) <= enter
         return aligned && !was
     }
 }
@@ -148,8 +228,8 @@ class CompassHaptics(private val step: Float = 10f, private val minGapMs: Long =
     private var lastTickAt = Long.MIN_VALUE / 2
     val aligned get() = gate.aligned
 
-    fun update(heading: Float, qibla: Float, nowMs: Long): Cue {
-        val entered = gate.update(CompassHeading.diff(qibla, heading))
+    fun update(heading: Float, qibla: Float, nowMs: Long, trusted: Boolean = true): Cue {
+        val entered = gate.update(CompassHeading.diff(qibla, heading), trusted)
         if (entered) { lastTick = heading; lastTickAt = nowMs; return Cue.ALIGNED }
         val prev = lastTick
         if (prev == null) { lastTick = heading; return Cue.NONE }

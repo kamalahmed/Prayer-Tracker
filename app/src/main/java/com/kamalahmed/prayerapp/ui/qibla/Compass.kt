@@ -73,11 +73,11 @@ object CompassMath {
 
     fun trueHeading(magnetic: Float, declination: Float) = norm(magnetic + declination)
 
-    fun status(source: CompassSource?, gotData: Boolean, accuracy: Int, waitedMs: Long, headingErrorDeg: Float? = null, field: Float? = null): CompassStatus = when {
+    fun status(source: CompassSource?, gotData: Boolean, accuracy: Int, waitedMs: Long, headingErrorDeg: Float? = null, field: Float? = null, drift: Boolean = false): CompassStatus = when {
         source == null -> CompassStatus.NO_MAGNETOMETER
         !gotData -> if (waitedMs > 3_000) CompassStatus.NO_DATA else CompassStatus.WAITING
         CompassHeading.quality(accuracy, headingErrorDeg, field) == CompassHeading.Quality.INTERFERENCE -> CompassStatus.INTERFERENCE
-        CompassHeading.quality(accuracy, headingErrorDeg, field) == CompassHeading.Quality.CALIBRATE -> CompassStatus.CALIBRATE
+        CompassHeading.quality(accuracy, headingErrorDeg, field, drift) == CompassHeading.Quality.CALIBRATE -> CompassStatus.CALIBRATE
         accuracy == SensorManager.SENSOR_STATUS_UNRELIABLE || accuracy == SensorManager.SENSOR_STATUS_ACCURACY_LOW -> CompassStatus.CALIBRATE
         else -> CompassStatus.OK
     }

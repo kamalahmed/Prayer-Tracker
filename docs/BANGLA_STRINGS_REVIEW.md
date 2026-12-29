@@ -210,7 +210,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
 | `qibla_q_interference` | Interference | বাধা |
 | `qibla_cal1` | Move the phone in a figure-8 a few times. | ফোনটি কয়েকবার ইংরেজি ৮-এর মতো করে ঘোরান। |
 | `qibla_cal2` | Step away from metal, electronics and magnetic cases. | ধাতু, ইলেকট্রনিক যন্ত্র ও চুম্বকযুক্ত কেস থেকে সরে যান। |
-| `qibla_field` | Magnetic field: %1$d µT (normal is about 20–70) | চৌম্বক ক্ষেত্র: %1$d µT (স্বাভাবিক প্রায় ২০–৭০) |
+| `qibla_field` | Magnetic field: %1$d µT (normal is about 25–65) | চৌম্বক ক্ষেত্র: %1$d µT (স্বাভাবিক প্রায় ২৫–৬৫) |
 | `qibla_sensor_rotation_vector_gyro_magnetometer` | Rotation vector (gyro + magnetometer) | রোটেশন ভেক্টর (জাইরো + ম্যাগনেটোমিটার) |
 
 ## summary
@@ -1482,3 +1482,46 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
 | `install_receiver_confirm_prayer_app_update` | Confirm prayer app update | Prayer App আপডেট নিশ্চিত করুন |
 | `widgets_could_not_load_widget_open` | Could not load widget. Open the app to retry. | উইজেট লোড করা যায়নি। আবার চেষ্টা করতে অ্যাপ খুলুন। |
 | `off_lower` | off | বন্ধ |
+
+## beta.16 Qibla additions
+
+| Key | English | বাংলা |
+|---|---|---|
+| `qibla_unreliable` | Compass not reliable | কম্পাস নির্ভরযোগ্য নয় |
+| `qibla_unreliable_hint` | The direction shown may be wrong. Fix the compass before you use it to pray. | দেখানো দিকটি ভুল হতে পারে। নামাজের জন্য ব্যবহারের আগে কম্পাস ঠিক করে নিন। |
+| `qibla_fix_now` | Fix compass | কম্পাস ঠিক করুন |
+| `qibla_cal3` | On a foldable phone, calibrate again after folding or unfolding it. | ফোল্ড ফোনে ভাঁজ বা খোলার পর আবার ক্যালিব্রেট করুন। |
+| `qibla_diag_title` | Compass diagnostics | কম্পাস ডায়াগনস্টিকস |
+| `qibla_diag_note` | Azimuths are measured from magnetic north. The shown heading adds declination. | অ্যাজিমুথ চৌম্বকীয় উত্তর থেকে মাপা। দেখানো দিকে চৌম্বক বিচ্যুতি যোগ করা হয়। |
+| `qibla_diag_sensor` | Sensor | সেন্সর |
+| `qibla_diag_source` | Source | উৎস |
+| `qibla_diag_magnetic` | Magnetic azimuth (accel + magnetometer) | চৌম্বক অ্যাজিমুথ (অ্যাক্সিলোমিটার + ম্যাগনেটোমিটার) |
+| `qibla_diag_rv` | Rotation vector azimuth | রোটেশন ভেক্টর অ্যাজিমুথ |
+| `qibla_diag_drift` | Difference between them | দুটির পার্থক্য |
+| `qibla_diag_shown` | Shown heading (true north) | দেখানো দিক (প্রকৃত উত্তর) |
+| `qibla_diag_decl` | Declination | চৌম্বক বিচ্যুতি |
+| `qibla_diag_field` | Field strength | চৌম্বক ক্ষেত্রের মান |
+| `qibla_diag_mag_acc` | Magnetometer accuracy | ম্যাগনেটোমিটারের নির্ভুলতা |
+| `qibla_diag_rv_acc` | Rotation vector accuracy | রোটেশন ভেক্টরের নির্ভুলতা |
+| `qibla_diag_err` | Estimated heading error | আনুমানিক দিকের ত্রুটি |
+| `qibla_diag_pitch` | Pitch | সামনে-পেছনে হেলানো |
+| `qibla_diag_roll` | Roll | ডানে-বামে হেলানো |
+| `qibla_diag_rotation` | Display rotation | ডিসপ্লের ঘূর্ণন |
+| `qibla_diag_screen` | Screen | স্ক্রিন |
+| `qibla_diag_fold` | Fold posture | ফোল্ডের অবস্থা |
+| `qibla_diag_status` | Status | অবস্থা |
+| `qibla_diag_none` | — | — |
+| `qibla_diag_deg` | %1$s° | %1$s° |
+| `qibla_diag_ut` | %1$s µT | %1$s µT |
+| `qibla_diag_screen_value` | %1$s × %2$s dp · #%3$s | %1$s × %2$s dp · #%3$s |
+| `qibla_diag_sensor_value` | %1$s · type %2$s | %1$s · ধরন %2$s |
+| `qibla_acc_unreliable` | Unreliable | নির্ভরযোগ্য নয় |
+| `qibla_acc_low` | Low | কম |
+| `qibla_acc_medium` | Medium | মাঝারি |
+| `qibla_acc_high` | High | ভালো |
+| `qibla_fold_closed` | Folded | ভাঁজ করা |
+| `qibla_fold_half` | Half open | আধখোলা |
+| `qibla_fold_open` | Unfolded | খোলা |
+| `qibla_fold_unknown` | Not reported | জানা যায়নি |
+| `qibla_fold_value` | %1$s (%2$s°) | %1$s (%2$s°) |
+| `qibla_diag_copy` | Copy | কপি করুন |
