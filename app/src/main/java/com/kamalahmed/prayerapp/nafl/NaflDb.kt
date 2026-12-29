@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.nafl
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow
 
@@ -15,7 +18,11 @@ data class NaflItem(
     val position: Int = 0,
     @ColumnInfo(defaultValue = "'CHECKBOX'") val type: String = "CHECKBOX",
     @ColumnInfo(defaultValue = "0") val dailyTarget: Int = 0,
-) { val isCounter: Boolean get() = type == "COUNTER" }
+) {
+    val isCounter: Boolean get() = type == "COUNTER"
+    /** Built-in items show a translated name until the user renames them. */
+    val displayName: String get() = NaflDefaults.displayName(id, name)
+}
 @Entity(tableName = "nafl_log", primaryKeys = ["date", "itemId"])
 data class NaflLog(val date: String, val itemId: String, val count: Int = 0, val pages: Int = 0, val minutes: Int = 0)
 @Entity(tableName = "quran_reminder")
@@ -38,8 +45,8 @@ interface NaflDao {
     @Query("SELECT * FROM nafl_log WHERE date = :date AND itemId = :id") suspend fun log(date: String, id: String): NaflLog?
     /** Room transaction serializes app and widget writes, including separate repository instances. */
     @Transaction suspend fun adjustCounter(date: String, id: String, delta: Int): CounterResult {
-        val item = item(id) ?: throw IllegalArgumentException("Counter not found")
-        require(item.isCounter && item.enabled) { "This counter is hidden or unavailable" }
+        val item = item(id) ?: throw IllegalArgumentException(L.s(R.string.nafl_db_counter_not_found))
+        require(item.isCounter && item.enabled) { L.s(R.string.nafl_db_this_counter_is_hidden_or) }
         val row = log(date, id) ?: NaflLog(date, id)
         val old = row.count.coerceIn(0, 1_000_000)
         val next = (old.toLong() + delta).coerceIn(0L, 1_000_000L).toInt()
@@ -51,6 +58,34 @@ interface NaflDao {
 }
 
 object NaflDefaults {
+    private val nameRes = mapOf(
+        "fajr_before" to R.string.nafl_item_fajr_before,
+        "dhuhr_before" to R.string.nafl_item_dhuhr_before,
+        "dhuhr_after" to R.string.nafl_item_dhuhr_after,
+        "maghrib_after" to R.string.nafl_item_maghrib_after,
+        "isha_after" to R.string.nafl_item_isha_after,
+        "asr_before" to R.string.nafl_item_asr_before,
+        "witr" to R.string.nafl_item_witr,
+        "quran" to R.string.nafl_item_quran,
+        "tahajjud" to R.string.nafl_item_tahajjud,
+        "dhikr" to R.string.nafl_item_dhikr,
+        "ruqyah" to R.string.nafl_item_ruqyah,
+        "duha" to R.string.nafl_item_duha,
+        "istighfar" to R.string.nafl_item_istighfar,
+        "salawat" to R.string.nafl_item_salawat,
+        "subhanallah" to R.string.nafl_item_subhanallah,
+        "alhamdulillah" to R.string.nafl_item_alhamdulillah,
+        "allahuakbar" to R.string.nafl_item_allahuakbar,
+        "lailaha" to R.string.nafl_item_lailaha,
+    )
+
+    fun displayName(id: String, stored: String): String {
+        val res = nameRes[id] ?: return stored
+        val default = items.firstOrNull { it.id == id } ?: return stored
+        return if (default.name == stored) L.s(res).ifEmpty { stored } else stored
+    }
+
+
     val items = listOf(
         NaflItem("fajr_before", "Before Fajr", "SUNNAH", 2, true, position = 0),
         NaflItem("dhuhr_before", "Before Dhuhr", "SUNNAH", 4, true, position = 1),

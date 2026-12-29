@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.nav
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,12 +65,13 @@ import com.kamalahmed.prayerapp.ui.times.MonthlyCalendarScreen
 import com.kamalahmed.prayerapp.ui.times.TimesScreen
 import com.kamalahmed.prayerapp.ui.theme.Card
 
-enum class TopDest(val route: String, val label: String, val icon: ImageVector) {
-    PRAYERS("prayers", "Prayers", Icons.Filled.History),
-    TIMES("times", "Times", Icons.AutoMirrored.Filled.List),
-    STREAKS("streaks", "Streaks", Icons.Filled.LocalFireDepartment),
-    QIBLA("qibla", "Qibla", Icons.Filled.Navigation),
-    SETTINGS("settings", "Settings", Icons.Filled.Settings),
+enum class TopDest(val route: String, private val labelRes: Int, val icon: ImageVector) {
+    PRAYERS("prayers", R.string.nav_prayers, Icons.Filled.History),
+    TIMES("times", R.string.nav_times, Icons.AutoMirrored.Filled.List),
+    STREAKS("streaks", R.string.streaks_title, Icons.Filled.LocalFireDepartment),
+    QIBLA("qibla", R.string.qibla_title, Icons.Filled.Navigation),
+    SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings);
+    val label: String get() = L.s(labelRes)
 }
 
 val availableSettings = SettingsDest.entries.toSet()

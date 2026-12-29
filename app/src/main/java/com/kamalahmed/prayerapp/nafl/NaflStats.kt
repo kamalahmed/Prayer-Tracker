@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.nafl
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import com.kamalahmed.prayerapp.tracker.Stats
 import com.kamalahmed.prayerapp.tracker.StatsPeriod
 import java.time.LocalDate
@@ -38,7 +40,7 @@ object NaflStats {
             NaflItemStats(item, own.sumOf { it.count.coerceIn(0, 1_000_000) }, days, if (elapsed == 0) 0 else days * 100 / elapsed, streak(logs, item.id, today))
         }
         val quran = filtered.filter { it.itemId == "quran" }
-        return NaflReport(Stats.title(period, start, end, Locale.getDefault()), ranks, daily, quran.count { it.count > 0 },
+        return NaflReport(Stats.title(period, start, end, L.locale), ranks, daily, quran.count { it.count > 0 },
             quran.sumOf { it.pages.coerceIn(0, 10_000) }, quran.sumOf { it.minutes.coerceIn(0, 1440) }, streak(logs, null, today))
     }
 }

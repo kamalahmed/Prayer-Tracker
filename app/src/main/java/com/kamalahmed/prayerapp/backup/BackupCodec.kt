@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.backup
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.sqlite.db.SupportSQLiteDatabase
 import org.json.JSONArray
 import org.json.JSONObject
@@ -33,26 +36,26 @@ object BackupCodec {
             }
         }
         return JSONObject().put("format","prayer-app-backup").put("formatVersion",1).put("databaseVersion",version)
-            .put("createdAt",System.currentTimeMillis()).put("tables",tables).put("preferences",preferences).toString().also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Backup exceeds 32 MB" } }
+            .put("createdAt",System.currentTimeMillis()).put("tables",tables).put("preferences",preferences).toString().also { require(it.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { L.s(R.string.backup_codec_backup_exceeds_32_mb) } }
     }
 
     fun decode(text: String): JSONObject {
-        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { "Backup exceeds 32 MB" }
+        require(text.toByteArray(Charsets.UTF_8).size <= MAX_BYTES) { L.s(R.string.backup_codec_backup_exceeds_32_mb) }
         val root=JSONObject(text)
-        require(root.getString("format")=="prayer-app-backup") { "Not a Prayer App backup" }
+        require(root.getString("format")=="prayer-app-backup") { L.s(R.string.backup_codec_not_a_prayer_app_backup) }
         require(root.get("formatVersion") is Number && root.getDouble("formatVersion")==root.getInt("formatVersion").toDouble())
         require(root.get("databaseVersion") is Number && root.getDouble("databaseVersion")==root.getInt("databaseVersion").toDouble())
-        require(root.getInt("formatVersion") in 0..1) { "Unsupported backup format version" }
+        require(root.getInt("formatVersion") in 0..1) { L.s(R.string.backup_codec_unsupported_backup_format_version) }
         val version=root.getInt("databaseVersion")
-        require(version in 1..4) { "Unsupported database version" }
+        require(version in 1..4) { L.s(R.string.backup_codec_unsupported_database_version) }
         val tables=root.getJSONObject("tables")
-        require(tables.keys().asSequence().all { it in columns }) { "Unknown table" }
+        require(tables.keys().asSequence().all { it in columns }) { L.s(R.string.backup_codec_unknown_table) }
         val required=when(version) { 1 -> setOf("prayer_log"); 2 -> columns.keys.take(4).toSet(); else -> columns.keys }
-        require(required.all { tables.has(it) }) { "Backup is missing a table" }
+        require(required.all { tables.has(it) }) { L.s(R.string.backup_codec_backup_is_missing_a_table) }
         var total=0
         columns.forEach { (table,spec) ->
             val rows=if(tables.has(table)) tables.getJSONArray(table) else JSONArray().also { tables.put(table,it) }
-            total += rows.length(); require(total<=250_000) { "Too many backup rows" }
+            total += rows.length(); require(total<=250_000) { L.s(R.string.backup_codec_too_many_backup_rows) }
             val seen=HashSet<String>()
             for (i in 0 until rows.length()) {
                 val row=rows.getJSONObject(i)
@@ -60,13 +63,13 @@ object BackupCodec {
                     if (!row.has("type")) row.put("type",if(row.optString("id")=="dhikr") "COUNTER" else "CHECKBOX")
                     if (!row.has("dailyTarget")) row.put("dailyTarget",0)
                 }
-                require(row.keys().asSequence().toSet()==spec.keys) { "Invalid $table columns" }
+                require(row.keys().asSequence().toSet()==spec.keys) { L.s(R.string.backup_codec_invalid_columns, table.toString()) }
                 spec.forEach { (key,type) ->
                     val value=row.get(key)
-                    if (type=="S") require(value is String && value.length<=2000) { "Invalid $table.$key" }
+                    if (type=="S") require(value is String && value.length<=2000) { L.s(R.string.backup_codec_invalid, table.toString(), key.toString()) }
                     else {
-                        require(value is Number && value.toDouble().isFinite() && value.toDouble()==value.toLong().toDouble() && value.toLong()>=0) { "Invalid $table.$key" }
-                        if (key !in setOf("at","updatedAt","id")) require(value.toLong()<=1_000_000) { "Out of range $table.$key" }
+                        require(value is Number && value.toDouble().isFinite() && value.toDouble()==value.toLong().toDouble() && value.toLong()>=0) { L.s(R.string.backup_codec_invalid, table.toString(), key.toString()) }
+                        if (key !in setOf("at","updatedAt","id")) require(value.toLong()<=1_000_000) { L.s(R.string.backup_codec_out_of_range, table.toString(), key.toString()) }
                     }
                 }
                 if (row.has("date")) { require(row.getString("date").matches(Regex("[0-9]{4}-[0-9]{2}-[0-9]{2}"))); LocalDate.parse(row.getString("date")) }
@@ -82,19 +85,23 @@ object BackupCodec {
                 for (key in listOf("witr","reminder","setupDone","baseline","enabled","alarmSound")) if(row.has(key)) require(row.getInt(key) in 0..1)
                 for (key in listOf("minute","reminderMinute")) if(row.has(key)) require(row.getInt(key) in 0..1439)
                 val pk=when(table) { "prayer_log" -> "${row.getString("date")}/${row.getString("prayer")}"; "nafl_log" -> "${row.getString("date")}/${row.getString("itemId")}"; "qada_debt" -> row.getString("prayer"); else -> row.get("id").toString() }
-                require(seen.add(pk)) { "Duplicate $table record" }
+                require(seen.add(pk)) { L.s(R.string.backup_codec_duplicate_record, table.toString()) }
             }
         }
         val itemIds=tables.getJSONArray("nafl_item").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("id") }.toSet() }
-        tables.getJSONArray("nafl_log").let { a -> for(i in 0 until a.length()) require(a.getJSONObject(i).getString("itemId") in itemIds) { "Orphan worship log" } }
-        require(root.optJSONObject("preferences") != null) { "Missing preferences" }
+        tables.getJSONArray("nafl_log").let { a -> for(i in 0 until a.length()) require(a.getJSONObject(i).getString("itemId") in itemIds) { L.s(R.string.backup_codec_orphan_worship_log) } }
+        require(root.optJSONObject("preferences") != null) { L.s(R.string.backup_codec_missing_preferences) }
         return root
     }
+
+    private val tableNames = mapOf("prayer_log" to R.string.backup_table_prayer_log, "qada_debt" to R.string.backup_table_qada_debt, "qada_entry" to R.string.backup_table_qada_entry, "qada_config" to R.string.backup_table_qada_config, "nafl_item" to R.string.backup_table_nafl_item, "nafl_log" to R.string.backup_table_nafl_log, "quran_reminder" to R.string.backup_table_quran_reminder)
 
     fun summary(root: JSONObject): String {
         val tables=root.getJSONObject("tables")
         val dates=columns.keys.flatMap { t -> val a=tables.getJSONArray(t); (0 until a.length()).mapNotNull { a.getJSONObject(it).optString("date").takeIf(String::isNotEmpty) } }.sorted()
-        return "Database v${root.getInt("databaseVersion")} · format v${root.getInt("formatVersion")}\n" + columns.keys.joinToString("\n") { "$it: ${tables.getJSONArray(it).length()}" } +
-            "\nDate range: ${dates.firstOrNull() ?: "none"} — ${dates.lastOrNull() ?: "none"}"
+        fun day(d: String?) = d?.let { if (L.isBangla) L.date(LocalDate.parse(it), "d MMM yyyy") else it } ?: L.s(R.string.backup_summary_none)
+        return L.s(R.string.backup_summary_version, L.n(root.getInt("databaseVersion")), L.n(root.getInt("formatVersion"))) + "\n" +
+            columns.keys.joinToString("\n") { "${L.s(tableNames.getValue(it))}: ${L.n(tables.getJSONArray(it).length())}" } + "\n" +
+            L.s(R.string.backup_summary_range, day(dates.firstOrNull()), day(dates.lastOrNull()))
     }
 }

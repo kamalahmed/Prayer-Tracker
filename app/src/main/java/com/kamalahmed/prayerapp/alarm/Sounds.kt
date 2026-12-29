@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -10,15 +12,27 @@ import com.kamalahmed.prayerapp.core.model.SoundSource
 import com.kamalahmed.prayerapp.data.settings.AppSettings
 import java.io.File
 
-data class BundledSound(val id: String, val label: String, val resId: Int)
+/** [stored] is the locale-independent name saved in settings; [label] is what the user sees. */
+data class BundledSound(val id: String, val stored: String, val resId: Int, val labelRes: Int) { val label: String get() = L.s(labelRes) }
 
 object Sounds {
     /** Bundled recordings are CC0 (Wikimedia Commons), see README for attribution. */
     val bundled = listOf(
-        BundledSound("adhan_full", "Adhan (full, ~2.5 min)", R.raw.adhan_full),
-        BundledSound("adhan_short", "Adhan (short, ~40 s)", R.raw.adhan_short),
-        BundledSound("chime", "Gentle chime", R.raw.chime),
+        BundledSound("adhan_full", "Adhan (full, ~2.5 min)", R.raw.adhan_full, R.string.sound_adhan_full),
+        BundledSound("adhan_short", "Adhan (short, ~40 s)", R.raw.adhan_short, R.string.sound_adhan_short),
+        BundledSound("chime", "Gentle chime", R.raw.chime, R.string.sound_chime),
     )
+
+    const val SYSTEM_ALARM_STORED = "System alarm sound"
+
+    /** Built-in sound names are translated for display; names of the user's own sounds stay as they are. */
+    fun displayName(stored: String): String = when (stored) {
+        "Adhan (full)" -> L.s(R.string.sound_adhan_full_default)
+        SYSTEM_ALARM_STORED -> L.s(R.string.sound_system_alarm)
+        "Custom sound" -> L.s(R.string.sound_custom)
+        "Ringtone" -> L.s(R.string.sound_ringtone)
+        else -> bundled.firstOrNull { it.stored == stored }?.label ?: stored
+    }
 
     fun bundledUri(ctx: Context, id: String): Uri {
         val res = (bundled.firstOrNull { it.id == id } ?: bundled.first()).resId

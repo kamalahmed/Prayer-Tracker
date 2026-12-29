@@ -15,6 +15,7 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.kamalahmed.prayerapp.core.safety.CrashLog
 import com.kamalahmed.prayerapp.core.safety.guard
@@ -45,6 +46,13 @@ class PrayerApp : Application(), Configuration.Provider {
         super.onCreate()
         // First: record any later crash to local storage (Settings > App > Diagnostics). No network, no PII.
         CrashLog.install(this, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        com.kamalahmed.prayerapp.core.i18n.LanguageManager.init(this)
+        com.kamalahmed.prayerapp.core.i18n.LanguageManager.onChanged = { choice ->
+            appScope.launch {
+                guard(TAG, "save language") { settings.update { it.copy(language = choice.key) } }
+                refreshLanguage()
+            }
+        }
         guard(TAG, "channels") { Channels.create(this) }
         guard(TAG, "update channel") { com.kamalahmed.prayerapp.update.UpdateWorker.createChannel(this) }
         guard(TAG, "update worker") { com.kamalahmed.prayerapp.update.UpdateWorker.schedule(this, updatePrefs.autoCheck.value, updatePrefs.wifiOnly.value) }
@@ -64,6 +72,21 @@ class PrayerApp : Application(), Configuration.Provider {
             override fun onActivitySaveInstanceState(a: android.app.Activity,b: android.os.Bundle) = Unit
             override fun onActivityDestroyed(a: android.app.Activity) = Unit
         })
+        // Language restored from a backup (or from DataStore after a device transfer) is applied right away.
+        languageJob = appScope.launch {
+            settings.settings.map { it.language }.distinctUntilChanged().collect { key ->
+                guard(TAG, "language") {
+                    val lm = com.kamalahmed.prayerapp.core.i18n.LanguageManager
+                    val wanted = com.kamalahmed.prayerapp.core.i18n.AppLanguage.fromKey(if (key == com.kamalahmed.prayerapp.core.i18n.L.choice.key) key else settings.current().language)
+                    if (terminated) return@guard
+                    if (wanted != com.kamalahmed.prayerapp.core.i18n.L.choice) {
+                        if (!languageSynced && lm.pendingExternal) settings.update { it.copy(language = com.kamalahmed.prayerapp.core.i18n.L.choice.key) }
+                        else synchronized(languageLock) { if (!terminated) lm.set(this@PrayerApp, wanted) }
+                    }
+                    languageSynced = true
+                }
+            }
+        }
         // Any settings change (method, location, modes, reminders…) re-arms alarms and refreshes widgets.
         appScope.launch {
             settings.settings.distinctUntilChanged().debounce(400).collect { s ->
@@ -83,6 +106,38 @@ class PrayerApp : Application(), Configuration.Provider {
             }
         }
         guard(TAG, "widget schedule") { com.kamalahmed.prayerapp.widget.WidgetUpdater.ensureScheduled(this) }
+    }
+
+    @Volatile private var languageSynced = false
+    @Volatile private var terminated = false
+    private val languageLock = Any()
+    private var languageJob: kotlinx.coroutines.Job? = null
+
+    /** Only called by emulated processes (Robolectric); stops this instance from touching the process-wide language. */
+    override fun onTerminate() {
+        synchronized(languageLock) { terminated = true }
+        languageJob?.cancel()
+        com.kamalahmed.prayerapp.core.i18n.LanguageManager.onChanged = null
+        super.onTerminate()
+    }
+
+    /** Re-creates channel names and re-renders widgets in the new language. */
+    private suspend fun refreshLanguage() {
+        guard(TAG, "channels") { Channels.create(this) }
+        guard(TAG, "update channel") { com.kamalahmed.prayerapp.update.UpdateWorker.createChannel(this) }
+        guard(TAG, "quran channels") { quranReminders.createChannels() }
+        guard(TAG, "summary channel") {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            if (nm?.getNotificationChannel(com.kamalahmed.prayerapp.summary.SummaryNotifier.CHANNEL) != null)
+                com.kamalahmed.prayerapp.summary.SummaryNotifier.createChannel(this)
+        }
+        guard(TAG, "widgets") { com.kamalahmed.prayerapp.widget.WidgetUpdater.updateAll(this) }
+        guard(TAG, "reschedule") { scheduler.rescheduleAll() }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        com.kamalahmed.prayerapp.core.i18n.LanguageManager.onSystemLocaleChanged(this)
     }
 
     private companion object { const val TAG = "PrayerApp" }

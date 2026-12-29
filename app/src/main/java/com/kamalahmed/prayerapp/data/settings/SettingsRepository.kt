@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.data.settings
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
@@ -29,6 +32,7 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 class SettingsRepository @Inject constructor(@ApplicationContext private val context: Context) {
 
     private object K {
+        val language = stringPreferencesKey("language")
         val calcMethod = stringPreferencesKey("calc_method")
         val asr = stringPreferencesKey("asr_method")
         val highLat = stringPreferencesKey("high_lat")
@@ -106,7 +110,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         }
     }
 
-    suspend fun backupExport() = com.kamalahmed.prayerapp.backup.PreferenceJson.encode(context.settingsStore.data.first())
+    suspend fun backupExport() = com.kamalahmed.prayerapp.backup.PreferenceJson.encode(context.settingsStore.data.first().toMutablePreferences().apply {
+        if (this[K.language] == null) this[K.language] = com.kamalahmed.prayerapp.core.i18n.LanguageManager.stored(context).key
+    })
 
     fun validateBackup(obj: org.json.JSONObject) {
         val source = com.kamalahmed.prayerapp.backup.PreferenceJson.decode(obj)
@@ -114,8 +120,8 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         expected["sound_uri"] = ""
         Prayer.obligatory.forEach { expected["iq_fixed_${it.name}"] = 0; expected["start_fixed_${it.name}"] = 0 }
         expected["iqamah_sound_uri"] = ""
-        source.asMap().forEach { (key,value) -> require(expected[key.name]?.javaClass == value.javaClass) { "Invalid settings type: ${key.name}" } }
-        listOf("summary_daily_time","summary_weekly_time").forEach { key -> source.asMap().entries.firstOrNull { it.key.name==key }?.let { require(it.value is Int && it.value as Int in 0..1439) { "Invalid summary time" } } }
+        source.asMap().forEach { (key,value) -> require(expected[key.name]?.javaClass == value.javaClass) { L.s(R.string.settings_invalid_settings_type, key.name.toString()) } }
+        listOf("summary_daily_time","summary_weekly_time").forEach { key -> source.asMap().entries.firstOrNull { it.key.name==key }?.let { require(it.value is Int && it.value as Int in 0..1439) { L.s(R.string.settings_invalid_summary_time) } } }
         val s = source.toSettings()
         require(s.latitude.isFinite() && s.latitude in -90.0..90.0 && s.longitude.isFinite() && s.longitude in -180.0..180.0)
         java.time.ZoneId.of(s.timeZoneId)
@@ -123,19 +129,25 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         if(s.soundSource == SoundSource.CUSTOM_FILE && s.soundUri != null) require(s.soundUri.substringAfterLast('/').matches(Regex("custom\\.[A-Za-z0-9]{1,5}")))
         require(s.volumePercent in 0..100 && s.hijriAdjust in -3..3 && s.maxPlaySeconds in 1..3600 && s.preReminderMinutes in 0..180 && s.snoozeMinutes in 1..180)
         val raw = source.asMap().mapKeys { it.key.name }
-        Prayer.entries.forEach { p -> (raw["adj_${p.name}"] as? Int)?.let { require(it in com.kamalahmed.prayerapp.core.prayer.StartTimeLimits.offsetRange) { "Invalid start adjustment" } } }
-        Prayer.obligatory.forEach { p -> (raw["start_fixed_${p.name}"] as? Int)?.let { require(it in 0..1439) { "Invalid fixed start time" } } }
+        Prayer.entries.forEach { p -> (raw["adj_${p.name}"] as? Int)?.let { require(it in com.kamalahmed.prayerapp.core.prayer.StartTimeLimits.offsetRange) { L.s(R.string.settings_invalid_start_adjustment) } } }
+        Prayer.obligatory.forEach { p -> (raw["start_fixed_${p.name}"] as? Int)?.let { require(it in 0..1439) { L.s(R.string.settings_invalid_fixed_start_time) } } }
         require(s.iqamaMinutes.values.all { it in 0..180 })
-        (raw["iqamah_volume"] as? Int)?.let { require(it in 0..100) { "Invalid iqamah volume" } }
-        (raw["iqamah_max_play"] as? Int)?.let { require(it in 5..1800) { "Invalid iqamah play limit" } }
-        (raw["iqamah_sound"] as? String)?.let { v -> require(v == AppSettings.IQAMAH_SYSTEM_ALARM || v == AppSettings.IQAMAH_RINGTONE || v in setOf("adhan_full","adhan_short","chime")) { "Invalid iqamah sound" } }
+        (raw["language"] as? String)?.let { require(com.kamalahmed.prayerapp.core.i18n.AppLanguage.isValid(it)) { L.s(R.string.settings_invalid_language) } }
+        (raw["iqamah_volume"] as? Int)?.let { require(it in 0..100) { L.s(R.string.settings_invalid_iqamah_volume) } }
+        (raw["iqamah_max_play"] as? Int)?.let { require(it in 5..1800) { L.s(R.string.settings_invalid_iqamah_play_limit) } }
+        (raw["iqamah_sound"] as? String)?.let { v -> require(v == AppSettings.IQAMAH_SYSTEM_ALARM || v == AppSettings.IQAMAH_RINGTONE || v in setOf("adhan_full","adhan_short","chime")) { L.s(R.string.settings_invalid_iqamah_sound) } }
         if (s.iqamahSound == AppSettings.IQAMAH_RINGTONE && s.iqamahSoundUri != null) require(android.net.Uri.parse(s.iqamahSoundUri).scheme in setOf("content","android.resource"))
     }
 
     suspend fun backupRestore(obj: org.json.JSONObject, merge: Boolean) {
         validateBackup(obj)
         val source = com.kamalahmed.prayerapp.backup.PreferenceJson.decode(obj)
-        context.settingsStore.edit { com.kamalahmed.prayerapp.backup.PreferenceJson.apply(it, source, merge) }
+        context.settingsStore.edit {
+            val before = it[K.language]
+            com.kamalahmed.prayerapp.backup.PreferenceJson.apply(it, source, merge)
+            // Backups from before beta.15 carry no language: keep the one in use.
+            if (it[K.language] == null && before != null) it[K.language] = before
+        }
     }
 
     private inline fun <reified E : Enum<E>> String?.toEnum(default: E): E =
@@ -197,6 +209,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
             adhanDua = this[K.dua] ?: d.adhanDua,
             vibrate = this[K.vibrate] ?: d.vibrate,
             onboardingDone = this[K.onboarding] ?: d.onboardingDone,
+            language = com.kamalahmed.prayerapp.core.i18n.AppLanguage.fromKey(this[K.language]).key,
             summaryDaily=this[K.summaryDaily] ?: false, summaryDailyMinute=(this[K.summaryDailyTime] ?: d.summaryDailyMinute).coerceIn(0,1439),
             summaryWeekly=this[K.summaryWeekly] ?: false, summaryWeeklyMinute=(this[K.summaryWeeklyTime] ?: d.summaryWeeklyMinute).coerceIn(0,1439),
         )
@@ -257,6 +270,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         this[K.dua] = s.adhanDua
         this[K.vibrate] = s.vibrate
         this[K.onboarding] = s.onboardingDone
+        this[K.language] = com.kamalahmed.prayerapp.core.i18n.AppLanguage.fromKey(s.language).key
         this[K.summaryDaily]=s.summaryDaily;this[K.summaryDailyTime]=s.summaryDailyMinute.coerceIn(0,1439)
         this[K.summaryWeekly]=s.summaryWeekly;this[K.summaryWeeklyTime]=s.summaryWeeklyMinute.coerceIn(0,1439)
     }

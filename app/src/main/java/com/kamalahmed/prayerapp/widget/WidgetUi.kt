@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.os.Build
 import android.os.SystemClock
 import android.util.TypedValue
@@ -74,12 +76,14 @@ class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactiv
     )
 
     fun time(t: ZonedDateTime) = TimeFormat.time(t, use24h, style.showAmPm)
+    /** Bangla AM/PM words are long, so tight spots put them on their own line. */
+    val stackAmPm: Boolean get() = L.isBangla && !use24h && style.showAmPm
     val next: com.kamalahmed.prayerapp.core.prayer.PrayerEvent get() = if (style.timeMode == WidgetTimeMode.IQAMAH) data.iqamahEvents.firstOrNull { it.time > data.now } ?: data.next else data.next
     fun iqamahForNext(): ZonedDateTime? = data.iqamahEvents.firstOrNull { it.prayer == next.prayer && it.time >= next.time }?.time
     fun rowTime(r: WidgetRow): String = when (style.timeMode) {
         WidgetTimeMode.START -> time(r.time)
         WidgetTimeMode.IQAMAH -> r.iqamah?.let(::time) ?: "—"
-        WidgetTimeMode.BOTH -> "${time(r.time)}\nIqamah ${r.iqamah?.let(::time) ?: "—"}"
+        WidgetTimeMode.BOTH -> L.s(R.string.widget_ui_iqamah, L.arg(time(r.time)), L.arg(r.iqamah?.let(::time) ?: "—"))
     }
     fun label(p: Prayer) = p.label(abbr)
     val progress: Float get() {
@@ -203,7 +207,7 @@ private fun HijriBadge(ui: WidgetUiState) {
         modifier = bm,
         contentAlignment = Alignment.Center,
     ) {
-        Text("${ui.data.hijri.day}", style = ui.ts(15f, ui.pal.gold, bold = true), maxLines = 1)
+        Text(L.digits("${ui.data.hijri.day}"), style = ui.ts(15f, ui.pal.gold, bold = true), maxLines = 1)
     }
 }
 
@@ -213,10 +217,10 @@ private fun highlight(ui: WidgetUiState): GlanceModifier =
     GlanceModifier.background(ColorProvider(Color(ui.pal.highlight))).cornerRadius(10.dp)
 
 private fun statusText(s: PrayerStatus?) = when (s) {
-    PrayerStatus.ON_TIME -> "prayed on time"
-    PrayerStatus.LATE -> "prayed late"
-    PrayerStatus.MISSED -> "missed"
-    null -> "not marked"
+    PrayerStatus.ON_TIME -> L.s(R.string.streaks_prayed_on_time)
+    PrayerStatus.LATE -> L.s(R.string.streaks_prayed_late)
+    PrayerStatus.MISSED -> L.s(R.string.status_missed_lower)
+    null -> L.s(R.string.streaks_not_marked)
 }
 
 /** Tap-to-mark circle for one of today's prayers. */
@@ -241,7 +245,7 @@ private fun StatusDot(ui: WidgetUiState, p: Prayer, size: Dp) {
         )
     }
     Box(modifier = m, contentAlignment = Alignment.Center) {
-        Icon(if (prayed) R.drawable.w_dot else R.drawable.w_ring, size, color, "${p.displayName}: ${statusText(st)}")
+        Icon(if (prayed) R.drawable.w_dot else R.drawable.w_ring, size, color, L.digits("${p.displayName}: ${statusText(st)}"))
         if (prayed) {
             Icon(R.drawable.w_check, size * 0.62f, if (ui.style.theme == WidgetTheme.LIGHT) 0xFFFFFFFF.toInt() else 0xFF101412.toInt())
         }
@@ -251,9 +255,9 @@ private fun StatusDot(ui: WidgetUiState, p: Prayer, size: Dp) {
 @Composable
 private fun Streak(ui: WidgetUiState, size: Float) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(R.drawable.w_flame, ui.icon((size * 0.8f).toInt()), ui.pal.gold, "Streak")
+        Icon(R.drawable.w_flame, ui.icon((size * 0.8f).toInt()), ui.pal.gold, L.s(R.string.kpi_streak))
         Spacer(GlanceModifier.width(3.dp))
-        Text("${ui.data.streakDays}", style = ui.ts(size, ui.pal.gold, bold = true), maxLines = 1)
+        Text(L.digits("${ui.data.streakDays}"), style = ui.ts(size, ui.pal.gold, bold = true), maxLines = 1)
     }
 }
 
@@ -270,13 +274,16 @@ private fun NextSmall(ui: WidgetUiState) {
             }
             Text(ui.next.prayer.displayName, style = ui.ts(15f), maxLines = 1)
         }
-        Text(ui.time(ui.next.time), style = ui.ts(30f, bold = true), maxLines = 1, modifier = GlanceModifier.padding(top = ui.gap))
+        if (ui.stackAmPm) {
+            Text(TimeFormat.time(ui.next.time, false, false), style = ui.ts(28f, bold = true), maxLines = 1, modifier = GlanceModifier.padding(top = ui.gap / 2))
+            Text(TimeFormat.amPm(ui.next.time), style = ui.ts(12f, ui.pal.sub), maxLines = 1)
+        } else Text(ui.time(ui.next.time), style = ui.ts(30f, bold = true), maxLines = 1, modifier = GlanceModifier.padding(top = ui.gap))
         NextIqamah(ui)
         if (ui.style.showCountdown) {
-            Box(GlanceModifier.padding(top = ui.gap / 2)) { Countdown(ui, ui.next.time, 13f, ui.pal.accent, "in ") }
+            Box(GlanceModifier.padding(top = ui.gap / 2)) { Countdown(ui, ui.next.time, 13f, ui.pal.accent, L.s(R.string.widget_ui_in)) }
         }
         if (ui.style.showHijri) {
-            Text("${d.hijri.day} ${d.hijri.monthName}", style = ui.ts(11f, ui.pal.gold), maxLines = 1, modifier = GlanceModifier.padding(top = ui.gap))
+            Text(L.digits("${d.hijri.day} ${d.hijri.monthName}"), style = ui.ts(11f, ui.pal.gold), maxLines = 1, modifier = GlanceModifier.padding(top = ui.gap))
         }
     }
 }
@@ -290,7 +297,7 @@ private fun AllWide(ui: WidgetUiState) {
             Text(ui.next.prayer.displayName, style = ui.ts(16f, bold = true), maxLines = 1)
             Spacer(GlanceModifier.width(8.dp))
             Box(GlanceModifier.defaultWeight(), contentAlignment = Alignment.CenterStart) {
-                if (ui.style.showCountdown) Countdown(ui, ui.next.time, 13f, ui.pal.sub, "in ")
+                if (ui.style.showCountdown) Countdown(ui, ui.next.time, 13f, ui.pal.sub, L.s(R.string.widget_ui_in))
                 else Text(ui.time(ui.next.time), style = ui.ts(13f, ui.pal.sub), maxLines = 1)
             }
             if (ui.style.showHijri) HijriBadge(ui)
@@ -323,8 +330,8 @@ private fun RowTimes(ui: WidgetUiState, r: WidgetRow, size: Float, color: Int = 
     val primary = if (ui.style.timeMode == WidgetTimeMode.IQAMAH) r.iqamah?.let(ui::time) ?: "—" else ui.time(r.time)
     Text(primary, GlanceModifier.fillMaxWidth(), style = ui.ts(size, color).copy(textAlign = TextAlign.Center), maxLines = 1)
     if (ui.style.timeMode == WidgetTimeMode.BOTH) {
-        if (!inlineLabel) Text("Iqamah", GlanceModifier.fillMaxWidth(), style = ui.ts(size * 0.68f, ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
-        Text((if (inlineLabel) "Iqamah " else "") + (r.iqamah?.let(ui::time) ?: "—"), GlanceModifier.fillMaxWidth(), style = ui.ts(size * 0.85f, ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
+        if (!inlineLabel) Text(L.s(R.string.prayer_settings_iqamah), GlanceModifier.fillMaxWidth(), style = ui.ts(size * 0.68f, ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
+        Text((r.iqamah?.let(ui::time) ?: "—").let { if (inlineLabel) L.s(R.string.iqamah_value, it) else it }, GlanceModifier.fillMaxWidth(), style = ui.ts(size * 0.85f, ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
     }
 }
 
@@ -351,12 +358,12 @@ private fun NextStreak(ui: WidgetUiState) {
                 }
                 Text(ui.time(ui.next.time), style = ui.ts(26f, bold = true), maxLines = 1)
                 NextIqamah(ui)
-                if (ui.style.showCountdown) Countdown(ui, ui.next.time, 12f, ui.pal.accent, "in ")
+                if (ui.style.showCountdown) Countdown(ui, ui.next.time, 12f, ui.pal.accent, L.s(R.string.widget_ui_in))
             }
             Column(horizontalAlignment = Alignment.End) {
                 Streak(ui, 24f)
-                Text(if (d.streakDays == 1) "day streak" else "days streak", style = ui.ts(10f, ui.pal.sub), maxLines = 1)
-                if (ui.style.showHijri) Text("${d.hijri.day} ${d.hijri.monthName}", style = ui.ts(10f, ui.pal.gold), maxLines = 1)
+                Text(L.s(if (d.streakDays == 1) R.string.widget_day_streak_one else R.string.widget_day_streak_many), style = ui.ts(10f, ui.pal.sub), maxLines = 1)
+                if (ui.style.showHijri) Text(L.digits("${d.hijri.day} ${d.hijri.monthName}"), style = ui.ts(10f, ui.pal.gold), maxLines = 1)
             }
         }
         Spacer(GlanceModifier.height(ui.gap))
@@ -379,12 +386,12 @@ private fun Tracker(ui: WidgetUiState) {
     val compact = ui.compact(WidgetKind.TRACKER)
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Today", style = ui.ts(14f, bold = true), maxLines = 1)
+            Text(L.s(R.string.history_today), style = ui.ts(14f, bold = true), maxLines = 1)
             Spacer(GlanceModifier.width(6.dp))
-            Text("${d.prayedToday}/5", style = ui.ts(12f, ui.pal.sub), maxLines = 1)
+            Text(L.digits("${d.prayedToday}/5"), style = ui.ts(12f, ui.pal.sub), maxLines = 1)
             if (ui.style.showHijri) {
                 Spacer(GlanceModifier.width(8.dp))
-                Text("${d.hijri.day} ${d.hijri.monthName}", style = ui.ts(11f, ui.pal.gold), maxLines = 1)
+                Text(L.digits("${d.hijri.day} ${d.hijri.monthName}"), style = ui.ts(11f, ui.pal.gold), maxLines = 1)
             }
             Spacer(GlanceModifier.defaultWeight())
             Streak(ui, 15f)
@@ -413,7 +420,7 @@ private fun Large(ui: WidgetUiState) {
     Column(modifier = GlanceModifier.fillMaxWidth()) {
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(d.today.format(DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())), style = ui.ts(14f, bold = true), maxLines = 1)
+                Text(d.today.format(L.formatter("EEE, d MMM")), style = ui.ts(14f, bold = true), maxLines = 1)
                 if (ui.style.showHijri) Text(d.hijri.format(), style = ui.ts(12f, ui.pal.gold), maxLines = 1)
             }
             Text(d.city, style = ui.ts(11f, ui.pal.sub), maxLines = 1)
@@ -427,7 +434,10 @@ private fun Large(ui: WidgetUiState) {
                 Image(ImageProvider(ring), contentDescription = null, modifier = GlanceModifier.size(ringDp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(ui.label(ui.next.prayer), style = ui.ts(12f, ui.pal.sub), maxLines = 1)
-                    Text(ui.time(ui.next.time), style = ui.ts(16f, bold = true), maxLines = 1)
+                    if (ui.stackAmPm) Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(TimeFormat.time(ui.next.time, false, false), style = ui.ts(14f, bold = true), maxLines = 1)
+                        Text(TimeFormat.amPm(ui.next.time), style = ui.ts(8f, ui.pal.sub), maxLines = 1, modifier = GlanceModifier.padding(start = 2.dp))
+                    } else Text(ui.time(ui.next.time), style = ui.ts(16f, bold = true), maxLines = 1)
                     NextIqamah(ui)
                     if (ui.style.showCountdown) Countdown(ui, ui.next.time, 11f, ui.pal.accent)
                 }
@@ -435,7 +445,7 @@ private fun Large(ui: WidgetUiState) {
             Spacer(GlanceModifier.width(12.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Streak(ui, 24f)
-                Text("day streak · best ${d.bestDays}", style = ui.ts(11f, ui.pal.sub), maxLines = 1)
+                Text(L.s(R.string.widget_ui_day_streak_best, L.arg(d.bestDays)), style = ui.ts(11f, ui.pal.sub), maxLines = 1)
                 Row(modifier = GlanceModifier.padding(top = ui.gap)) {
                     Prayer.obligatory.forEach { p ->
                         Box(GlanceModifier.padding(end = 4.dp)) { StatusDot(ui, p, ui.box(22)) }
@@ -478,7 +488,7 @@ private fun Minimal(ui: WidgetUiState) {
                 Icon(WidgetData.icon(ui.next.prayer), ui.icon(16), ui.pal.accent)
                 Spacer(GlanceModifier.width(6.dp))
             }
-            Text("${ui.label(ui.next.prayer)} ${if (ui.style.timeMode == WidgetTimeMode.IQAMAH) "Iqamah " else ""}${ui.time(ui.next.time)}", style = ui.ts(14f), maxLines = 2)
+            Text(L.digits("${ui.label(ui.next.prayer)} ${if (ui.style.timeMode == WidgetTimeMode.IQAMAH) L.s(R.string.iqamah_value, ui.time(ui.next.time)) else ui.time(ui.next.time)}"), style = ui.ts(14f), maxLines = 2)
             if (ui.style.showCountdown) {
                 Text("  ·  ", style = ui.ts(14f, ui.pal.sub), maxLines = 1)
                 Countdown(ui, ui.next.time, 14f, ui.pal.sub)
@@ -491,19 +501,19 @@ private fun Minimal(ui: WidgetUiState) {
 
 @Composable
 private fun NextIqamah(ui: WidgetUiState) {
-    if (ui.style.timeMode == WidgetTimeMode.BOTH) Text("Iqamah ${ui.iqamahForNext()?.let(ui::time) ?: "—"}", style = ui.ts(11f,ui.pal.sub), maxLines = 1)
-    else if (ui.style.timeMode == WidgetTimeMode.IQAMAH) Text("Iqamah time", style = ui.ts(10f,ui.pal.sub), maxLines = 1)
+    if (ui.style.timeMode == WidgetTimeMode.BOTH) Text(L.s(R.string.iqamah_value, L.arg(ui.iqamahForNext()?.let(ui::time) ?: "—")), style = ui.ts(11f,ui.pal.sub), maxLines = 1)
+    else if (ui.style.timeMode == WidgetTimeMode.IQAMAH) Text(L.s(R.string.widget_iqamah_time), style = ui.ts(10f,ui.pal.sub), maxLines = 1)
 }
 
 @Composable
 private fun IqamahTable(ui: WidgetUiState) {
     Column(GlanceModifier.fillMaxWidth()) {
-        Text("Adhan + Iqamah", style = ui.ts(16f,bold = true), maxLines = 1)
-        Text(ui.data.listDate.toString(), style = ui.ts(10f,ui.pal.sub))
+        Text(L.s(R.string.widget_iqamah), style = ui.ts(16f,bold = true), maxLines = 1)
+        Text(if (L.isBangla) L.date(ui.data.listDate, "d MMM yyyy") else ui.data.listDate.toString(), style = ui.ts(10f,ui.pal.sub))
         Row(GlanceModifier.fillMaxWidth().padding(vertical = ui.gap)) {
-            Text("Prayer", GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
-            Text("Adhan", GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
-            Text("Iqamah", GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
+            Text(L.s(R.string.alarm_activity_prayer), GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
+            Text(L.s(R.string.adhan_service_adhan), GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
+            Text(L.s(R.string.prayer_settings_iqamah), GlanceModifier.defaultWeight(), style = ui.ts(11f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
         }
         ui.listRows().filter { it.prayer?.isPrayer == true }.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = ui.gap)) {
@@ -524,8 +534,8 @@ private fun TasbihContent(ui: WidgetUiState) {
     var tap = if (ui.style.fillPanel) GlanceModifier.fillMaxSize() else GlanceModifier.fillMaxWidth()
     if (ui.interactive && item != null) tap = tap.clickable(actionRunCallback<TasbihAction>(actionParametersOf(TasbihAction.Delta to 1)))
     val progress=com.kamalahmed.prayerapp.nafl.CounterProgress.of(count,item?.dailyTarget ?: 0)
-    val target=if(progress.hasTarget) "Target ${progress.target}" else "Free count"
-    val lap=if(progress.laps>0) "×${progress.laps}" else "tap +1"
+    val target=if(progress.hasTarget) L.s(R.string.widget_ui_target, L.arg(progress.target)) else L.s(R.string.tasbih_activity_free_count)
+    val lap=if(progress.laps>0) L.digits("×${progress.laps}") else L.s(R.string.widget_ui_tap_1)
     // At the resize minimum, preserve a readable number rather than shrinking every label to 2sp.
     if(wide && (size.width.value<180f || size.height.value<64f)) {
         val width=(size.width.value-2*(ui.style.outerMargin+ui.style.padH)).coerceAtLeast(60f)
@@ -536,14 +546,14 @@ private fun TasbihContent(ui: WidgetUiState) {
         val ctx=LocalContext.current
         val smallBitmap=com.kamalahmed.prayerapp.core.safety.guard("CounterWidget","compact ring") { com.kamalahmed.prayerapp.nafl.CounterRingPainter.bitmap(diameter,ctx.resources.displayMetrics.density,progress,WidgetPalette.withAlpha(ui.pal.text,0.14f),ui.pal.accent,ui.pal.gold) }
         Row(tap,verticalAlignment=Alignment.CenterVertically) {
-            if(smallBitmap!=null) Image(ImageProvider(smallBitmap),contentDescription="${item?.name ?: "Counter"}: $count, $target, $lap",modifier=GlanceModifier.size(diameter.dp),contentScale=ContentScale.Fit)
+            if(smallBitmap!=null) Image(ImageProvider(smallBitmap),contentDescription="${item?.displayName ?: L.s(R.string.widget_counter)}: ${L.n(count)}, $target, $lap",modifier=GlanceModifier.size(diameter.dp),contentScale=ContentScale.Fit)
             Column(GlanceModifier.defaultWeight().padding(horizontal=2.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text("$count",style=ui.ts(12f,ui.pal.accent,true).copy(fontSize=font.sp),maxLines=1)
-                Text(item?.name ?: "Counter",style=ui.ts(8f,ui.pal.sub).copy(fontSize=7.sp),maxLines=1)
+                Text(L.digits("$count"),style=ui.ts(12f,ui.pal.accent,true).copy(fontSize=font.sp),maxLines=1)
+                Text(item?.displayName ?: L.s(R.string.widget_counter),style=ui.ts(8f,ui.pal.sub).copy(fontSize=7.sp),maxLines=1)
             }
             var open=GlanceModifier.width(20.dp).height(height.dp)
             if(ui.interactive) open=open.clickable(actionStartActivity<com.kamalahmed.prayerapp.ui.nafl.TasbihActivity>(actionParametersOf(ActionParameters.Key<String>("counterId") to ui.style.counterId)))
-            Box(open,contentAlignment=Alignment.Center) { Text("Open",style=ui.ts(8f).copy(fontSize=8.sp),maxLines=1) }
+            Box(open,contentAlignment=Alignment.Center) { Text(L.s(R.string.widget_ui_open),style=ui.ts(8f).copy(fontSize=8.sp),maxLines=1) }
         }
         return
     }
@@ -559,7 +569,7 @@ private fun TasbihContent(ui: WidgetUiState) {
             Column(horizontalAlignment=Alignment.CenterHorizontally) {
                 val base=if(wide) 23f else 32f
                 val fit=(if(wide) 54f else 105f)/count.toString().length.coerceAtLeast(1)/ui.style.textScale
-                Text("$count",style=ui.ts(minOf(base,fit),ui.pal.accent,true),maxLines=1)
+                Text(L.digits("$count"),style=ui.ts(minOf(base,fit),ui.pal.accent,true),maxLines=1)
                 if(!wide) {
                     Text(target,style=ui.ts(8f,ui.pal.sub),maxLines=1)
                     Text(lap,style=ui.ts(9f,ui.pal.accent,true),maxLines=1)
@@ -571,15 +581,15 @@ private fun TasbihContent(ui: WidgetUiState) {
         Row(tap,verticalAlignment=Alignment.CenterVertically) {
             Ring()
             Column(GlanceModifier.defaultWeight().padding(horizontal=ui.box(5)),horizontalAlignment=Alignment.CenterHorizontally) {
-                Text(item?.name ?: "Select a counter",style=ui.ts(14f,bold=true),maxLines=1)
-                Text("$target · $lap",style=ui.ts(10f,ui.pal.sub),maxLines=1)
-                Text("Today · tap +1",style=ui.ts(8f,ui.pal.sub),maxLines=1)
+                Text(item?.displayName ?: L.s(R.string.widget_ui_select_a_counter),style=ui.ts(14f,bold=true),maxLines=1)
+                Text(L.digits("$target · $lap"),style=ui.ts(10f,ui.pal.sub),maxLines=1)
+                Text(L.s(R.string.widget_ui_today_tap_1),style=ui.ts(8f,ui.pal.sub),maxLines=1)
             }
             CounterActions(ui,item!=null,wide=true)
         }
     } else {
         Column(tap,horizontalAlignment=Alignment.CenterHorizontally,verticalAlignment=Alignment.CenterVertically) {
-            Text(item?.name ?: "Select a counter",style=ui.ts(15f,bold=true),maxLines=1)
+            Text(item?.displayName ?: L.s(R.string.widget_ui_select_a_counter),style=ui.ts(15f,bold=true),maxLines=1)
             Ring()
             Row(GlanceModifier.fillMaxWidth(),horizontalAlignment=Alignment.CenterHorizontally,verticalAlignment=Alignment.CenterVertically) { CounterActions(ui,item!=null,wide=false) }
         }
@@ -590,8 +600,8 @@ private fun TasbihContent(ui: WidgetUiState) {
 private fun CounterActions(ui: WidgetUiState, selected: Boolean, wide: Boolean) {
     var minus = GlanceModifier.width(ui.box(if (wide) 36 else 54)).height(ui.box(36))
     if (ui.interactive && selected) minus = minus.clickable(actionRunCallback<TasbihAction>(actionParametersOf(TasbihAction.Delta to -1)))
-    Box(minus, contentAlignment = Alignment.Center) { Text("−1", style = ui.ts(16f)) }
+    Box(minus, contentAlignment = Alignment.Center) { Text(L.digits("−1"), style = ui.ts(16f)) }
     var open = GlanceModifier.width(ui.box(if (wide) 40 else 54)).height(ui.box(36))
     if (ui.interactive) open = open.clickable(actionStartActivity<com.kamalahmed.prayerapp.ui.nafl.TasbihActivity>(actionParametersOf(ActionParameters.Key<String>("counterId") to ui.style.counterId)))
-    Box(open, contentAlignment = Alignment.Center) { Text("Open", style = ui.ts(10f)) }
+    Box(open, contentAlignment = Alignment.Center) { Text(L.s(R.string.widget_ui_open), style = ui.ts(10f)) }
 }

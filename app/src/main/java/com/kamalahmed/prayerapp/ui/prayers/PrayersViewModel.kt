@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.prayers
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kamalahmed.prayerapp.core.hijri.HijriCalendar
@@ -59,7 +63,7 @@ class PrayersViewModel @Inject constructor(
         PrayersUiState(
             settings = s,
             now = now,
-            hijri = "${hijri.day} ${hijri.monthName} ${hijri.year}",
+            hijri = "${L.n(hijri.day)} ${hijri.monthName} ${L.n(hijri.year)}",
             next = next,
             previous = prev,
             progress = (elapsed.seconds.toFloat() / total).coerceIn(0f, 1f),
@@ -69,7 +73,7 @@ class PrayersViewModel @Inject constructor(
             others = Prayer.obligatory.filter { it != next.prayer }.map { PrayerEvent(it, today[it]) },
             day = Prayer.entries.map { PrayerEvent(it, today[it]) },
         )
-    }.reportErrors("PrayersViewModel", "Could not calculate prayer times").stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }.reportErrors("PrayersViewModel", R.string.prayers_could_not_calculate_prayer_times).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 }
 
 fun AppSettings.zoneOrDefault(): java.time.ZoneId =

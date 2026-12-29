@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -44,7 +47,7 @@ class AlarmReceiver : BroadcastReceiver() {
                     AlarmType.PRAYER, AlarmType.SNOOZE -> onPrayer(context, s.mode(prayer), prayer, prayerTime, timeText, s.iqamaEnabled, Iqamah.time(s,prayer,Instant.ofEpochMilli(prayerTime).atZone(zone))?.toInstant()?.toEpochMilli(), type == AlarmType.SNOOZE)
                     AlarmType.REMINDER -> context.notifySafely(
                         NotificationIds.reminder(prayer.ordinal),
-                        baseNotification(context, Channels.REMINDER, "${prayer.displayName} in ${s.preReminderMinutes} min", "${prayer.displayName} at $timeText")
+                        baseNotification(context, Channels.REMINDER, L.s(R.string.alarm_receiver_in_min, L.arg(prayer.displayName), L.arg(s.preReminderMinutes)), L.s(R.string.alarm_receiver_at, L.arg(prayer.displayName), L.arg(timeText)))
                             .setCategory(NotificationCompat.CATEGORY_REMINDER)
                             .setTimeoutAfter(s.preReminderMinutes * 60_000L),
                     )
@@ -69,7 +72,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val name = Iqamah.label(s,prayer,adhan)
         val lead = Iqamah.lead(s,prayer,adhan)
         val title = iqamahTitle(name, lead)
-        val text = "Iqamah at ${TimeFormat.time(iq, s.use24h)}"
+        val text = L.s(R.string.alarm_receiver_iqamah_at, L.arg(TimeFormat.time(iq, s.use24h)))
         val iqMillis = iq.toInstant().toEpochMilli()
         if (Iqamah.alarm(s,prayer,adhan)) {
             try {
@@ -108,7 +111,7 @@ class AlarmReceiver : BroadcastReceiver() {
             val iqamaMin = ((end - prayerTime) / 60_000L).coerceAtLeast(0)
             ctx.notifySafely(
                 NotificationIds.iqama(prayer.ordinal),
-                baseNotification(ctx, Channels.IQAMA, "Iqama countdown – ${prayer.displayName}", "Iqama in $iqamaMin min")
+                baseNotification(ctx, Channels.IQAMA, L.s(R.string.alarm_receiver_iqama_countdown, L.arg(prayer.displayName)), L.s(R.string.alarm_receiver_iqama_in_min, L.arg(iqamaMin)))
                     .setWhen(end).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
                     .setOngoing(false).setTimeoutAfter((end - System.currentTimeMillis()).coerceAtLeast(1000)),
             )
@@ -116,18 +119,18 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun prayerNotification(ctx: Context, channel: String, prayer: Prayer, prayerTime: Long, timeText: String) =
-        baseNotification(ctx, channel, "It's time for ${prayer.displayName}", timeText)
+        baseNotification(ctx, channel, L.s(R.string.alarm_receiver_it_s_time_for, L.arg(prayer.displayName)), timeText)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setWhen(prayerTime).setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .apply {
-                if (prayer.isPrayer) addAction(0, "Prayed ✓",
+                if (prayer.isPrayer) addAction(0, L.s(R.string.alarm_receiver_prayed),
                     com.kamalahmed.prayerapp.tracker.MarkPrayedReceiver.pendingIntent(ctx, prayer, prayerTime, NotificationIds.prayer(prayer.ordinal)))
             }
 
     companion object {
         const val STALE_MS = 30 * 60_000L
-        fun iqamahTitle(name: String, lead: Int) = if (lead == 0) "Iqamah – $name now" else "Iqamah – $name in $lead min"
+        fun iqamahTitle(name: String, lead: Int) = if (lead == 0) L.s(R.string.alarm_receiver_iqamah_now, name.toString()) else L.s(R.string.alarm_receiver_iqamah_in_min, name.toString(), L.arg(lead))
     }
 }
 

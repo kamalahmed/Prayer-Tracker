@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.ui.qibla
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.content.Context
 import android.hardware.GeomagneticField
 import android.os.SystemClock
@@ -35,7 +37,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
+import com.kamalahmed.prayerapp.core.i18n.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -146,7 +148,7 @@ fun QiblaScreen(vm: QiblaViewModel = hiltViewModel(), onOpenLocation: () -> Unit
     }
 
     val ui = QiblaUi(
-        qibla, distance, s.cityName, heading, reading.unwrapped, status, reading.quality,
+        qibla, distance, com.kamalahmed.prayerapp.core.i18n.cityLabel(s.cityName), heading, reading.unwrapped, status, reading.quality,
         CompassHeading.accuracyPercent(reading.quality, reading.headingError), aligned && live, hapticsOn, reading.source, reading.field,
     )
     QiblaContent(ui, onOpenLocation, onHelp = { sheet = "help" }, onCalibrate = { sheet = "calibrate" }) { LocationNote(s) }
@@ -168,7 +170,7 @@ fun QiblaContent(
     locationNote: @Composable () -> Unit = {},
 ) {
     val deg = ui.qibla.roundToInt() % 360
-    val km = remember(ui.distanceKm) { NumberFormat.getIntegerInstance().format(ui.distanceKm) }
+    val km = remember(ui.distanceKm, L.isBangla) { NumberFormat.getIntegerInstance(L.locale).format(ui.distanceKm) }
     val topBar: @Composable () -> Unit = {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Row(
@@ -443,7 +445,7 @@ private fun PoseIcon(kind: Int, modifier: Modifier) {
 private fun Step(n: Int, text: String) {
     Row(verticalAlignment = Alignment.Top) {
         Box(Modifier.size(22.dp).clip(CircleShape).background(AccentGreenDim), contentAlignment = Alignment.Center) {
-            Text(NumberFormat.getIntegerInstance().format(n), fontSize = 12.sp, color = AccentGreen, fontWeight = FontWeight.Bold)
+            Text(NumberFormat.getIntegerInstance(L.locale).format(n), fontSize = 12.sp, color = AccentGreen, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(10.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

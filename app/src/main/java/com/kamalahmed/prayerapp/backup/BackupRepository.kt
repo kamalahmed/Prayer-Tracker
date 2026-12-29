@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.backup
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import android.net.Uri
 import androidx.room.withTransaction
@@ -35,11 +38,11 @@ object BackupUserPrefs {
         val soundPath=settingJson.optJSONObject("sound_uri")?.optString("value")
         if(settingJson.optJSONObject("sound_source")?.optString("value")=="CUSTOM_FILE" && soundPath!=null) {
             val name=soundPath.substringAfterLast('/')
-            require(name.matches(Regex("custom\\.[A-Za-z0-9]{1,5}"))) { "Invalid custom sound name" }
+            require(name.matches(Regex("custom\\.[A-Za-z0-9]{1,5}"))) { L.s(R.string.backup_invalid_sound_name) }
             // Absolute paths can change after Android restores to a different user/profile.
             val file=File(ctx.filesDir,"sounds/$name")
             if(file.isFile) {
-                require(file.length()<=16L*1024*1024) { "Custom sound is too large for a JSON backup" }
+                require(file.length()<=16L*1024*1024) { L.s(R.string.backup_custom_sound_is_too_large) }
                 sounds.put(file.name,android.util.Base64.encodeToString(file.readBytes(),android.util.Base64.NO_WRAP))
             }
         }
@@ -73,11 +76,11 @@ class BackupRepository @Inject constructor(
             try {
                 val document=BackupSnapshots.exportToFolder(ctx,Uri.parse(destination),"prayer-backup-${day.format(DateTimeFormatter.BASIC_ISO_DATE)}-${System.currentTimeMillis()}.json",text)
                 val at=System.currentTimeMillis()
-                check(meta.edit().putLong("last_folder",at).putString("folder_document",document.toString()).remove("folder_error").remove("last_error").commit()) { "Copy saved, but its receipt could not be recorded" }
+                check(meta.edit().putLong("last_folder",at).putString("folder_document",document.toString()).remove("folder_error").remove("last_error").commit()) { L.s(R.string.backup_copy_saved_but_its_receipt) }
                 SnapshotReceipt(file,localAt,at,document.toString())
             } catch(e: Exception) {
                 com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal("Backup","Folder copy failed; local snapshot is safe",e)
-                val message=e.message?.take(180) ?: "Folder unavailable. Choose the folder again."
+                val message=e.message?.take(180) ?: L.s(R.string.backup_folder_unavailable_choose_the_folder)
                 check(meta.edit().putString("folder_error",message).commit())
                 SnapshotReceipt(file,localAt,folderError=message)
             }
@@ -87,10 +90,10 @@ class BackupRepository @Inject constructor(
     private val meta get()=ctx.getSharedPreferences("backup_metadata",Context.MODE_PRIVATE)
     val lastBackup: Long get()=meta.getLong("last_backup",0)
     val folder: String? get()=meta.getString("auto_folder",null)
-    fun markExported() { check(meta.edit().putLong("last_backup",System.currentTimeMillis()).remove("last_error").commit()) { "Could not save backup status" } }
+    fun markExported() { check(meta.edit().putLong("last_backup",System.currentTimeMillis()).remove("last_error").commit()) { L.s(R.string.backup_could_not_save_backup_status) } }
     fun setFolder(uri: Uri?) {
         if(uri!=null) {
-            require(uri.scheme=="content" && android.provider.DocumentsContract.isTreeUri(uri)) { "Choose a document folder" }
+            require(uri.scheme=="content" && android.provider.DocumentsContract.isTreeUri(uri)) { L.s(R.string.backup_choose_a_document_folder) }
             ctx.contentResolver.takePersistableUriPermission(uri,android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
         val edit=meta.edit().putString("auto_folder",uri?.toString())
@@ -139,11 +142,11 @@ class BackupRepository @Inject constructor(
             val sp=ctx.getSharedPreferences("tasbih",Context.MODE_PRIVATE); val edit=sp.edit()
             if(!merge) edit.clear()
             obj.keys().forEach { k -> if(!merge || !sp.contains(k)) edit.putBoolean(k,obj.getBoolean(k)) }
-            check(edit.commit()) { "Could not restore counter settings" }
+            check(edit.commit()) { L.s(R.string.backup_could_not_restore_counter_settings) }
         }
         p.optJSONObject("insights")?.let { obj ->
             val sp=ctx.getSharedPreferences("insights",Context.MODE_PRIVATE)
-            if(obj.has("coach_hidden") && (!merge || !sp.contains("coach_hidden"))) check(sp.edit().putBoolean("coach_hidden",obj.getBoolean("coach_hidden")).commit()) { "Could not restore coach settings" }
+            if(obj.has("coach_hidden") && (!merge || !sp.contains("coach_hidden"))) check(sp.edit().putBoolean("coach_hidden",obj.getBoolean("coach_hidden")).commit()) { L.s(R.string.backup_could_not_restore_coach_settings) }
         }
         if(!merge) p.optJSONObject("updates")?.let { obj ->
             if(obj.has("auto")) updates.setAutoCheck(obj.getBoolean("auto"))
@@ -212,7 +215,7 @@ class BackupRepository @Inject constructor(
     /** Existing worker API: retry a failed folder copy while preserving the successful phone snapshot. */
     suspend fun dailySnapshot(day: LocalDate=LocalDate.now()): File {
         val receipt=snapshotWithReceipt(day)
-        receipt.folderError?.let { throw java.io.IOException("Phone snapshot saved; folder copy failed: $it") }
+        receipt.folderError?.let { throw java.io.IOException(L.s(R.string.backup_phone_snapshot_saved_folder_copy, L.arg(it))) }
         return receipt.file
     }
 }

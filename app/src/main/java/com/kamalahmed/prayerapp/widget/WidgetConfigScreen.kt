@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import androidx.compose.foundation.background
@@ -90,7 +93,7 @@ fun WidgetPreview(kind: WidgetKind, style: WidgetStyle, data: WidgetData, modifi
     AndroidView(
         factory = { FrameLayout(it) },
         update = { fl -> rv?.let { r -> fl.removeAllViews(); runCatching { fl.addView(r.apply(fl.context, fl)) } } },
-        modifier = modifier.size(size.width, size.height).semantics { contentDescription = "Widget preview" },
+        modifier = modifier.size(size.width, size.height).semantics { contentDescription = L.s(R.string.widget_config_widget_preview) },
     )
 }
 
@@ -114,8 +117,8 @@ fun WidgetConfigScreen(
         topBar = {
             TopAppBar(
                 title = { Text(kind.label) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "Cancel") } },
-                actions = { TextButton(onClick = { onChange(WidgetStyle.defaults(kind)) }) { Text("Reset") } },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = L.s(R.string.backup_cancel)) } },
+                actions = { TextButton(onClick = { onChange(WidgetStyle.defaults(kind)) }) { Text(L.s(R.string.qada_reset_2)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
@@ -123,7 +126,7 @@ fun WidgetConfigScreen(
             Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).padding(16.dp)) {
                 Button(onClick = { onSave(style) }, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                     Icon(Icons.Filled.Check, contentDescription = null)
-                    Text(if (isNew) "  Add widget" else "  Save", style = MaterialTheme.typography.titleMedium)
+                    Text(if (isNew) L.s(R.string.widget_config_add_widget) else L.s(R.string.widget_config_save), style = MaterialTheme.typography.titleMedium)
                 }
             }
         },
@@ -138,23 +141,23 @@ fun WidgetConfigScreen(
             ) {
                 WidgetPreview(kind, style, data, sizeOverride = DpSize(previewW.dp, previewH.dp))
                 Text(
-                    "Tap to switch wallpaper", color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall,
+                    L.s(R.string.widget_config_tap_to_switch_wallpaper), color = Color.White.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp),
                 )
             }
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
                 if (kind == WidgetKind.TASBIH) {
-                    SectionHeader("Counter item")
+                    SectionHeader(L.s(R.string.nafl_counter_item))
                     CardGroup {
                         FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             data.counterItems.filter { it.isCounter && it.enabled }.forEach { item ->
-                                FilterChip(selected = style.counterId == item.id, onClick = { set { copy(counterId = item.id) } }, label = { Text(item.name) })
+                                FilterChip(selected = style.counterId == item.id, onClick = { set { copy(counterId = item.id) } }, label = { Text(item.displayName) })
                             }
                         }
-                        Text("Add custom counters in Streaks → Nafl → Customize worship.", Modifier.padding(12.dp))
+                        Text(L.s(R.string.widget_config_add_custom_counters_in_streaks), Modifier.padding(12.dp))
                     }
                 } else if (kind != WidgetKind.IQAMAH_TABLE) {
-                    SectionHeader("Times to show")
+                    SectionHeader(L.s(R.string.widget_config_times_to_show))
                     CardGroup {
                         FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             WidgetTimeMode.entries.forEach { mode ->
@@ -163,7 +166,7 @@ fun WidgetConfigScreen(
                         }
                     }
                 }
-                SectionHeader("Theme")
+                SectionHeader(L.s(R.string.widget_config_theme))
                 CardGroup {
                     FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WidgetTheme.entries.forEach { t ->
@@ -173,7 +176,7 @@ fun WidgetConfigScreen(
                         }
                     }
                     RowDivider()
-                    Text("Accent", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+                    Text(L.s(R.string.widget_config_accent), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
                     FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         AccentPalette.forEach { c ->
                             val selected = style.accent == c.argb
@@ -181,57 +184,57 @@ fun WidgetConfigScreen(
                                 Modifier.size(36.dp).clip(CircleShape).background(Color(c.argb))
                                     .border(if (selected) 3.dp else 0.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
                                     .clickable { set { copy(accent = c.argb) } }
-                                    .semantics { contentDescription = "${c.name} accent" + if (selected) ", selected" else "" },
+                                    .semantics { contentDescription = L.s(if (selected) R.string.widget_accent_selected else R.string.widget_accent_desc, c.name) },
                             )
                         }
                     }
                     RowDivider()
-                    SliderRow("Opacity", style.opacity.toFloat(), 0f..100f, "${style.opacity}%") { set { copy(opacity = it.roundToInt()) } }
+                    SliderRow(L.s(R.string.widget_config_opacity), style.opacity.toFloat(), 0f..100f, L.digits("${style.opacity}%")) { set { copy(opacity = it.roundToInt()) } }
                 }
 
-                SectionHeader("Coverage & size")
+                SectionHeader(L.s(R.string.widget_config_coverage_size))
                 CardGroup {
-                    SwitchRow("Fill the entire cell", style.fillPanel, subtitle = "Off: wrap content; the launcher still reserves its grid cells") { v -> set { copy(fillPanel = v) } }
-                    SliderRow("Overall content scale", style.contentScale, 0.6f..1.5f, pct(style.contentScale)) { set { copy(contentScale = step(it)) } }
-                    SliderRow("Outer margin", style.outerMargin.toFloat(), 0f..24f, "${style.outerMargin} dp") { set { copy(outerMargin = it.roundToInt()) } }
-                    Text("Use the launcher's handles to resize the actual widget. Preview dimensions simulate that allocation.", Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
-                    SliderRow("Preview width", previewW, 120f..360f, "${previewW.roundToInt()} dp") { previewW = it.roundToInt().toFloat() }
-                    SliderRow("Preview height", previewH, 60f..360f, "${previewH.roundToInt()} dp") { previewH = it.roundToInt().toFloat() }
+                    SwitchRow(L.s(R.string.widget_config_fill_the_entire_cell), style.fillPanel, subtitle = L.s(R.string.widget_config_off_wrap_content_the_launcher)) { v -> set { copy(fillPanel = v) } }
+                    SliderRow(L.s(R.string.widget_config_overall_content_scale), style.contentScale, 0.6f..1.5f, pct(style.contentScale)) { set { copy(contentScale = step(it)) } }
+                    SliderRow(L.s(R.string.widget_config_outer_margin), style.outerMargin.toFloat(), 0f..24f, L.s(R.string.widget_config_dp, L.arg(style.outerMargin))) { set { copy(outerMargin = it.roundToInt()) } }
+                    Text(L.s(R.string.widget_config_use_the_launcher_s_handles), Modifier.padding(12.dp), style = MaterialTheme.typography.bodySmall)
+                    SliderRow(L.s(R.string.widget_config_preview_width), previewW, 120f..360f, L.s(R.string.widget_config_dp, L.arg(previewW.roundToInt()))) { previewW = it.roundToInt().toFloat() }
+                    SliderRow(L.s(R.string.widget_config_preview_height), previewH, 60f..360f, L.s(R.string.widget_config_dp, L.arg(previewH.roundToInt()))) { previewH = it.roundToInt().toFloat() }
                     if (kind == WidgetKind.TASBIH) Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = !WidgetLayout.wideCounter(previewW, previewH), onClick = { previewW = 170f; previewH = 170f }, label = { Text("Square") })
-                        FilterChip(selected = WidgetLayout.wideCounter(previewW, previewH), onClick = { previewW = 320f; previewH = 80f }, label = { Text("Wide") })
+                        FilterChip(selected = !WidgetLayout.wideCounter(previewW, previewH), onClick = { previewW = 170f; previewH = 170f }, label = { Text(L.s(R.string.widget_config_square)) })
+                        FilterChip(selected = WidgetLayout.wideCounter(previewW, previewH), onClick = { previewW = 320f; previewH = 80f }, label = { Text(L.s(R.string.widget_config_wide)) })
                     }
                 }
                 if (kind == WidgetKind.TRACKER || kind == WidgetKind.NEXT_STREAK) {
-                    SectionHeader("Prayer times around ticks")
+                    SectionHeader(L.s(R.string.widget_config_prayer_times_around_ticks))
                     CardGroup {
                         FlowRow(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             TickTimes.entries.forEach { pos -> FilterChip(selected = style.tickTimes == pos, onClick = { set { copy(tickTimes = pos) } }, label = { Text(pos.label) }) }
                         }
                     }
                 }
-                SectionHeader("Layout")
+                SectionHeader(L.s(R.string.widget_config_layout))
                 CardGroup {
-                    SliderRow("Corner radius", style.corner.toFloat(), 0f..40f, "${style.corner} dp") { set { copy(corner = it.roundToInt()) } }
-                    SliderRow("Vertical padding (top/bottom)", style.padV.toFloat(), 0f..32f, "${style.padV} dp") { set { copy(padV = it.roundToInt()) } }
-                    SliderRow("Horizontal padding (start/end)", style.padH.toFloat(), 0f..32f, "${style.padH} dp") { set { copy(padH = it.roundToInt()) } }
-                    SliderRow("Spacing between items", style.spacing.toFloat(), 0f..24f, "${style.spacing} dp") { set { copy(spacing = it.roundToInt()) } }
+                    SliderRow(L.s(R.string.widget_config_corner_radius), style.corner.toFloat(), 0f..40f, L.s(R.string.widget_config_dp, L.arg(style.corner))) { set { copy(corner = it.roundToInt()) } }
+                    SliderRow(L.s(R.string.widget_config_vertical_padding_top_bottom), style.padV.toFloat(), 0f..32f, L.s(R.string.widget_config_dp, L.arg(style.padV))) { set { copy(padV = it.roundToInt()) } }
+                    SliderRow(L.s(R.string.widget_config_horizontal_padding_start_end), style.padH.toFloat(), 0f..32f, L.s(R.string.widget_config_dp, L.arg(style.padH))) { set { copy(padH = it.roundToInt()) } }
+                    SliderRow(L.s(R.string.widget_config_spacing_between_items), style.spacing.toFloat(), 0f..24f, L.s(R.string.widget_config_dp, L.arg(style.spacing))) { set { copy(spacing = it.roundToInt()) } }
                     RowDivider()
-                    Text("Position in cell", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+                    Text(L.s(R.string.widget_config_position_in_cell), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
                     Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WidgetAlign.entries.forEach { a ->
                             FilterChip(selected = style.align == a, onClick = { set { copy(align = a) } }, label = { Text(a.label) })
                         }
                     }
-                    SliderRow("Box size", style.boxScale, 0.6f..1.5f, pct(style.boxScale)) { set { copy(boxScale = step(it)) } }
+                    SliderRow(L.s(R.string.widget_config_box_size), style.boxScale, 0.6f..1.5f, pct(style.boxScale)) { set { copy(boxScale = step(it)) } }
                 }
 
-                SectionHeader("Text & icons")
+                SectionHeader(L.s(R.string.widget_config_text_icons))
                 CardGroup {
-                    SliderRow("Text size", style.textScale, 0.6f..1.8f, pct(style.textScale)) { set { copy(textScale = step(it)) } }
-                    SliderRow("Icon size", style.iconScale, 0.5f..1.8f, pct(style.iconScale)) { set { copy(iconScale = step(it)) } }
+                    SliderRow(L.s(R.string.widget_config_text_size), style.textScale, 0.6f..1.8f, pct(style.textScale)) { set { copy(textScale = step(it)) } }
+                    SliderRow(L.s(R.string.widget_config_icon_size), style.iconScale, 0.5f..1.8f, pct(style.iconScale)) { set { copy(iconScale = step(it)) } }
                     RowDivider()
-                    Text("Font weight", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
+                    Text(L.s(R.string.widget_config_font_weight), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp))
                     Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         WidgetWeight.entries.forEach { w ->
                             FilterChip(selected = style.weight == w, onClick = { set { copy(weight = w) } }, label = { Text(w.label) })
@@ -239,40 +242,40 @@ fun WidgetConfigScreen(
                     }
                 }
 
-                SectionHeader("Show")
+                SectionHeader(L.s(R.string.widget_config_show))
                 CardGroup {
-                    SwitchRow("Hijri date", style.showHijri) { v -> set { copy(showHijri = v) } }
+                    SwitchRow(L.s(R.string.prayer_settings_hijri_date), style.showHijri) { v -> set { copy(showHijri = v) } }
                     RowDivider()
-                    SwitchRow("Countdown", style.showCountdown) { v -> set { copy(showCountdown = v) } }
+                    SwitchRow(L.s(R.string.widget_config_countdown), style.showCountdown) { v -> set { copy(showCountdown = v) } }
                     RowDivider()
-                    SwitchRow("Icons", style.showIcons) { v -> set { copy(showIcons = v) } }
+                    SwitchRow(L.s(R.string.widget_config_icons), style.showIcons) { v -> set { copy(showIcons = v) } }
                     RowDivider()
-                    SwitchRow("am / pm", style.showAmPm, subtitle = "12-hour clock only") { v -> set { copy(showAmPm = v) } }
+                    SwitchRow(L.s(R.string.widget_config_am_pm), style.showAmPm, subtitle = L.s(R.string.widget_config_12_hour_clock_only)) { v -> set { copy(showAmPm = v) } }
                     if (kind == WidgetKind.ALL_WIDE || kind == WidgetKind.LARGE) {
                         RowDivider()
-                        SwitchRow("Sunrise", style.showSunrise) { v -> set { copy(showSunrise = v) } }
+                        SwitchRow(L.s(R.string.prayer_sunrise), style.showSunrise) { v -> set { copy(showSunrise = v) } }
                         RowDivider()
-                        SwitchRow("Islamic midnight", style.showMidnight) { v -> set { copy(showMidnight = v) } }
+                        SwitchRow(L.s(R.string.widget_config_islamic_midnight), style.showMidnight) { v -> set { copy(showMidnight = v) } }
                     }
                     if (kind == WidgetKind.ALL_WIDE || kind == WidgetKind.NEXT_STREAK || kind == WidgetKind.TRACKER) {
                         RowDivider()
-                        SwitchRow("Always show full layout", style.alwaysFull,
-                            subtitle = "All prayers with icons and times, even when the launcher reports a small size") { v -> set { copy(alwaysFull = v) } }
+                        SwitchRow(L.s(R.string.widget_config_always_show_full_layout), style.alwaysFull,
+                            subtitle = L.s(R.string.widget_config_all_prayers_with_icons_and)) { v -> set { copy(alwaysFull = v) } }
                     }
                 }
 
-                SectionHeader("Format")
+                SectionHeader(L.s(R.string.prayer_settings_format))
                 CardGroup {
-                    TriRow("24-hour clock", style.clock24) { set { copy(clock24 = it) } }
+                    TriRow(L.s(R.string.prayer_settings_24_hour_clock), style.clock24) { set { copy(clock24 = it) } }
                     RowDivider()
-                    TriRow("Abbreviated names", style.abbreviations) { set { copy(abbreviations = it) } }
+                    TriRow(L.s(R.string.widget_config_abbreviated_names), style.abbreviations) { set { copy(abbreviations = it) } }
                 }
             }
         }
     }
 }
 
-private fun pct(f: Float) = "${(f * 100).roundToInt()}%"
+private fun pct(f: Float) = L.digits("${(f * 100).roundToInt()}%")
 private fun step(f: Float) = (f * 20).roundToInt() / 20f
 
 @OptIn(ExperimentalLayoutApi::class)

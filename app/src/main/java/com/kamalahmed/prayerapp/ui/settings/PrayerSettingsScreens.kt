@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -84,7 +88,7 @@ private fun TodayPreview(s: AppSettings) {
     val day = remember(s) { runCatching { PrayerSchedule(s.toCalcParams()).day(LocalDate.now()) }.getOrNull() }
     CardGroup {
         Row(Modifier.fillMaxWidth().padding(12.dp)) {
-            if (day == null) Text("Invalid settings") else Prayer.entries.forEach { p ->
+            if (day == null) Text(L.s(R.string.prayer_settings_invalid_settings)) else Prayer.entries.forEach { p ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(p.abbr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(TimeFormat.time(day[p], s.use24h, showAmPm = false), style = MaterialTheme.typography.bodyMedium)
@@ -97,22 +101,22 @@ private fun TodayPreview(s: AppSettings) {
 @Composable
 fun CalculationScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
-    SubScreen("Calculation", onBack) {
+    SubScreen(L.s(R.string.prayer_settings_calculation), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SectionHeader("Today with these settings")
+            SectionHeader(L.s(R.string.prayer_settings_today_with_these_settings))
             TodayPreview(s)
-            SectionHeader("Method")
+            SectionHeader(L.s(R.string.prayer_settings_method))
             CardGroup {
                 CalculationMethod.entries.forEach { m ->
-                    val angles = if (m.ishaInterval > 0) "Fajr ${m.fajrAngle}°, Isha +${m.ishaInterval} min" else "Fajr ${m.fajrAngle}°, Isha ${m.ishaAngle}°"
+                    val angles = if (m.ishaInterval > 0) L.s(R.string.prayer_settings_fajr_isha_min, L.arg(m.fajrAngle), L.arg(m.ishaInterval)) else L.s(R.string.prayer_settings_fajr_isha, L.arg(m.fajrAngle), L.arg(m.ishaAngle))
                     RadioRow(m.label, s.calcMethod == m.name, angles) { vm.update { it.copy(calcMethod = m.name) } }
                 }
             }
-            SectionHeader("Asr")
+            SectionHeader(L.s(R.string.prayer_asr))
             CardGroup {
                 AsrMethod.entries.forEach { a -> RadioRow(a.label, s.asrMethod == a) { vm.update { it.copy(asrMethod = a) } } }
             }
-            SectionHeader("High latitude rule")
+            SectionHeader(L.s(R.string.prayer_settings_high_latitude_rule))
             CardGroup {
                 HighLatitudeRule.entries.forEach { r -> RadioRow(r.label, s.highLatRule == r) { vm.update { it.copy(highLatRule = r) } } }
             }
@@ -127,42 +131,42 @@ fun LocationScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     Messages(vm)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) { vm.update { it.copy(autoLocation = true) }; vm.refreshLocation() }
-        else vm.message.value = "Location permission denied – choose a city instead"
+        else vm.message.value = L.s(R.string.prayer_settings_location_permission_denied_choos)
     }
     fun enableAuto() {
         if (vm.hasLocationPermission()) { vm.update { it.copy(autoLocation = true) }; vm.refreshLocation() }
         else permission.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
     }
-    SubScreen("Location", onBack) {
+    SubScreen(L.s(R.string.prayer_settings_location), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SectionHeader("Current")
+            SectionHeader(L.s(R.string.prayer_settings_current))
             CardGroup {
-                ListRow(s.cityName, subtitle = String.format(Locale.US, "%.4f, %.4f · %s", s.latitude, s.longitude, s.timeZoneId), leading = Icons.Filled.MyLocation)
+                ListRow(com.kamalahmed.prayerapp.core.i18n.cityLabel(s.cityName), subtitle = L.digits(String.format(Locale.US, "%.4f, %.4f · %s", s.latitude, s.longitude, s.timeZoneId)), leading = Icons.Filled.MyLocation)
             }
-            SectionHeader("Automatic")
+            SectionHeader(L.s(R.string.onboarding_automatic))
             CardGroup {
-                SwitchRow("Automatic location", s.autoLocation, subtitle = "Uses network/GPS occasionally, low power") { on ->
+                SwitchRow(L.s(R.string.prayer_settings_automatic_location), s.autoLocation, subtitle = L.s(R.string.prayer_settings_uses_network_gps_occasionally_lo)) { on ->
                     if (on) enableAuto() else vm.update { it.copy(autoLocation = false) }
                 }
                 if (s.autoLocation) {
                     RowDivider()
-                    ListRow("Update now", onClick = { vm.refreshLocation() })
+                    ListRow(L.s(R.string.prayer_settings_update_now), onClick = { vm.refreshLocation() })
                     RowDivider()
-                    SliderRow("Geofence", s.geofenceKm.toFloat(), 1f..50f, "${s.geofenceKm} km") { v ->
+                    SliderRow(L.s(R.string.prayer_settings_geofence), s.geofenceKm.toFloat(), 1f..50f, L.s(R.string.qibla_km, L.arg(s.geofenceKm))) { v ->
                         vm.update { it.copy(geofenceKm = v.roundToInt()) }
                     }
                     Text(
-                        "Times are only recalculated when you move further than this.",
+                        L.s(R.string.prayer_settings_times_are_only_recalculated_when),
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                     )
                 }
             }
-            SectionHeader("Choose a city")
+            SectionHeader(L.s(R.string.prayer_settings_choose_a_city))
             CardGroup {
                 CitySearch(selectedLabel = s.cityName.takeIf { !s.autoLocation }, onPick = { vm.setCity(it) })
             }
-            SectionHeader("Enter coordinates")
+            SectionHeader(L.s(R.string.prayer_settings_enter_coordinates))
             CardGroup {
                 ManualCoordinates { la, lo -> vm.setManualLocation(la, lo, null) }
             }
@@ -173,31 +177,31 @@ fun LocationScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 @Composable
 fun TimeSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
     val s = vm.settings.collectAsStateWithLifecycle().value ?: return
-    SubScreen("Time", onBack) {
+    SubScreen(L.s(R.string.prayer_settings_time), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SectionHeader("Format")
+            SectionHeader(L.s(R.string.prayer_settings_format))
             CardGroup {
-                SwitchRow("24-hour clock", s.use24h) { v -> vm.update { it.copy(use24h = v) } }
+                SwitchRow(L.s(R.string.prayer_settings_24_hour_clock), s.use24h) { v -> vm.update { it.copy(use24h = v) } }
                 RowDivider()
-                SwitchRow("Abbreviated prayer names", s.abbreviations, subtitle = "FJR, DHR, ASR, MGB, ISH") { v -> vm.update { it.copy(abbreviations = v) } }
+                SwitchRow(L.s(R.string.prayer_settings_abbreviated_prayer_names), s.abbreviations, subtitle = L.s(R.string.prayer_settings_fjr_dhr_asr_mgb_ish)) { v -> vm.update { it.copy(abbreviations = v) } }
             }
-            SectionHeader("Hijri date")
+            SectionHeader(L.s(R.string.prayer_settings_hijri_date))
             CardGroup {
-                StepperRow("Adjustment", if (s.hijriAdjust > 0) "+${s.hijriAdjust} day" else "${s.hijriAdjust} day",
+                StepperRow(L.s(R.string.prayer_settings_adjustment), if (s.hijriAdjust > 0) L.s(R.string.prayer_settings_day_2, L.arg(s.hijriAdjust)) else L.s(R.string.prayer_settings_day, L.arg(s.hijriAdjust)),
                     onMinus = { vm.update { it.copy(hijriAdjust = (it.hijriAdjust - 1).coerceAtLeast(-2)) } },
                     onPlus = { vm.update { it.copy(hijriAdjust = (it.hijriAdjust + 1).coerceAtMost(2)) } })
                 RowDivider()
-                SwitchRow("Advance after Maghrib", s.autoIncrementHijri, subtitle = "The Islamic day starts at sunset") { v ->
+                SwitchRow(L.s(R.string.prayer_settings_advance_after_maghrib), s.autoIncrementHijri, subtitle = L.s(R.string.prayer_settings_the_islamic_day_starts_at)) { v ->
                     vm.update { it.copy(autoIncrementHijri = v) }
                 }
             }
-            SectionHeader("After a prayer starts")
+            SectionHeader(L.s(R.string.prayer_settings_after_a_prayer_starts))
             CardGroup {
-                StepperRow("Count-up", if (s.countUpMinutes == 0) "Off" else "${s.countUpMinutes} min",
+                StepperRow(L.s(R.string.prayer_settings_count_up), if (s.countUpMinutes == 0) L.s(R.string.mode_off) else L.s(R.string.iqamah_min, L.arg(s.countUpMinutes)),
                     onMinus = { vm.update { it.copy(countUpMinutes = (it.countUpMinutes - 5).coerceAtLeast(0)) } },
                     onPlus = { vm.update { it.copy(countUpMinutes = (it.countUpMinutes + 5).coerceAtMost(90)) } })
                 Text(
-                    "Shows time elapsed since the current prayer began, for this many minutes.",
+                    L.s(R.string.prayer_settings_shows_time_elapsed_since_the),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
                 )
@@ -216,7 +220,7 @@ fun IqamaScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         val prayer = pending
         val friday = fridayPending // Snapshot before resetting state; the ViewModel update is asynchronous.
         if (granted) vm.update { old -> if (friday) old.copy(jumuahNotify = true) else old.copy(iqamaNotifications = old.iqamaNotifications + listOfNotNull(prayer)) }
-        else vm.message.value = "Notifications are not allowed; the iqamah reminder remains off."
+        else vm.message.value = L.s(R.string.prayer_settings_notifications_are_not_allowed_th)
         pending = null; fridayPending = false
     }
     fun notify(prayer: Prayer?, on: Boolean) {
@@ -243,7 +247,7 @@ fun IqamaScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         }
     }
     Messages(vm)
-    SubScreen("Iqamah",onBack) {
+    SubScreen(L.s(R.string.prayer_settings_iqamah),onBack) {
         IqamahSettingsContent(s,{ change -> vm.update(change) },::notify,
             onPickRingtone = {
                 com.kamalahmed.prayerapp.core.safety.guard("Iqamah","ringtone picker") {
@@ -251,7 +255,7 @@ fun IqamaScreen(vm: SettingsViewModel, onBack: () -> Unit) {
                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_ALARM or android.media.RingtoneManager.TYPE_RINGTONE)
                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                         putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, "Iqamah alarm sound")
+                        putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, L.s(R.string.iqamah_iqamah_alarm_sound))
                         s.iqamahSoundUri?.takeIf { s.iqamahSound == AppSettings.IQAMAH_RINGTONE }?.let { putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(it)) }
                     })
                 }
@@ -264,25 +268,25 @@ fun IqamaScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 @Composable
 fun AppScreen(vm: SettingsViewModel, onBack: () -> Unit, onOnboarding: () -> Unit, updateVm: com.kamalahmed.prayerapp.update.UpdateViewModel? = null) {
     var confirmReset by remember { mutableStateOf(false) }
-    SubScreen("App", onBack) {
+    SubScreen(L.s(R.string.prayer_settings_app), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            SectionHeader("About")
+            SectionHeader(L.s(R.string.prayer_settings_about))
             CardGroup {
-                ListRow("Prayer App", subtitle = "Version ${com.kamalahmed.prayerapp.BuildConfig.VERSION_NAME} · offline prayer times, adhan, widgets and tracker")
+                ListRow(L.s(R.string.prayer_settings_prayer_app), subtitle = L.s(R.string.prayer_settings_version_offline_prayer_times_adh, com.kamalahmed.prayerapp.BuildConfig.VERSION_NAME.toString()))
                 RowDivider()
-                ListRow("Adhan recordings", subtitle = "\"Beautiful adhan.ogg\" by Adam-synagda and \"Adhan.ogg\" by Aishatu98, Wikimedia Commons, CC0 (public domain)")
+                ListRow(L.s(R.string.prayer_settings_adhan_recordings), subtitle = L.s(R.string.prayer_settings_beautiful_adhan_ogg_by_adam))
                 RowDivider()
-                ListRow("City database", subtitle = "World cities from GeoNames (geonames.org), licensed CC BY 4.0. Bundled offline.")
+                ListRow(L.s(R.string.prayer_settings_city_database), subtitle = L.s(R.string.prayer_settings_world_cities_from_geonames_geona))
                 RowDivider()
-                ListRow("Privacy", subtitle = "No accounts, no analytics. Location stays on the device and is only used to calculate times.")
+                ListRow(L.s(R.string.prayer_settings_privacy), subtitle = L.s(R.string.prayer_settings_no_accounts_no_analytics_locatio))
             }
             if (updateVm != null) com.kamalahmed.prayerapp.update.UpdateSection(updateVm)
             DiagnosticsSection()
-            SectionHeader("Manage")
+            SectionHeader(L.s(R.string.prayer_settings_manage))
             CardGroup {
-                ListRow("Show onboarding again", onClick = onOnboarding)
+                ListRow(L.s(R.string.prayer_settings_show_onboarding_again), onClick = onOnboarding)
                 RowDivider()
-                ListRow("Reset all settings", subtitle = "Prayer log and widgets are kept", onClick = { confirmReset = true })
+                ListRow(L.s(R.string.prayer_settings_reset_all_settings_2), subtitle = L.s(R.string.prayer_settings_prayer_log_and_widgets_are), onClick = { confirmReset = true })
             }
             Spacer(Modifier.height(8.dp))
         }
@@ -290,10 +294,10 @@ fun AppScreen(vm: SettingsViewModel, onBack: () -> Unit, onOnboarding: () -> Uni
     if (confirmReset) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
-            title = { Text("Reset all settings?") },
-            text = { Text("Calculation, location, notification and sound settings go back to defaults (Sharjah, Authority of Dubai).") },
-            confirmButton = { TextButton(onClick = { vm.resetAll(); confirmReset = false }) { Text("Reset") } },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+            title = { Text(L.s(R.string.prayer_settings_reset_all_settings)) },
+            text = { Text(L.s(R.string.prayer_settings_calculation_location_notificatio)) },
+            confirmButton = { TextButton(onClick = { vm.resetAll(); confirmReset = false }) { Text(L.s(R.string.qada_reset_2)) } },
+            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(L.s(R.string.backup_cancel)) } },
         )
     }
 }
@@ -306,27 +310,27 @@ fun DiagnosticsSection() {
     var version by remember { mutableStateOf(0) }
     val last = remember(version) { com.kamalahmed.prayerapp.core.safety.CrashLog.lastCrash(ctx) }
     var show by remember { mutableStateOf(false) }
-    SectionHeader("Diagnostics")
+    SectionHeader(L.s(R.string.prayer_settings_diagnostics))
     CardGroup {
         ListRow(
-            "Last crash report",
-            subtitle = last?.lineSequence()?.firstOrNull()?.removePrefix("CRASH at ") ?: "No crashes recorded",
+            L.s(R.string.prayer_settings_last_crash_report),
+            subtitle = last?.lineSequence()?.firstOrNull()?.removePrefix("CRASH at ") ?: L.s(R.string.prayer_settings_no_crashes_recorded),
             onClick = if (last != null) ({ show = true }) else null,
         )
         RowDivider()
-        ListRow("Copy diagnostics", subtitle = "Copies the crash and error log (no location or personal data) to share with the developer", onClick = {
+        ListRow(L.s(R.string.prayer_settings_copy_diagnostics), subtitle = L.s(R.string.prayer_settings_copies_the_crash_and_error), onClick = {
             clipboard.setText(androidx.compose.ui.text.AnnotatedString(com.kamalahmed.prayerapp.core.safety.CrashLog.diagnostics(ctx)))
-            Toast.makeText(ctx, "Diagnostics copied", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, L.s(R.string.prayer_settings_diagnostics_copied), Toast.LENGTH_SHORT).show()
         })
         RowDivider()
-        ListRow("Clear diagnostics", onClick = { com.kamalahmed.prayerapp.core.safety.CrashLog.clear(ctx); version++ })
+        ListRow(L.s(R.string.prayer_settings_clear_diagnostics), onClick = { com.kamalahmed.prayerapp.core.safety.CrashLog.clear(ctx); version++ })
     }
     if (show && last != null) {
         AlertDialog(
             onDismissRequest = { show = false },
-            title = { Text("Last crash") },
+            title = { Text(L.s(R.string.prayer_settings_last_crash)) },
             text = { Text(last.take(3_000), modifier = Modifier.verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) },
-            confirmButton = { TextButton(onClick = { show = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { show = false }) { Text(L.s(R.string.prayer_settings_close)) } },
         )
     }
 }

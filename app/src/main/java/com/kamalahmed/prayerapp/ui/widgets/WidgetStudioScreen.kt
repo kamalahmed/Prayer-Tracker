@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.widgets
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
@@ -58,16 +61,15 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
     var refresh by remember { mutableIntStateOf(0) }
     LaunchedEffect(refresh) {
         data = com.kamalahmed.prayerapp.core.safety.guard("WidgetStudio", "loadWidgetData") { widgetDeps(ctx).loadWidgetData() }
-            ?: data.also { com.kamalahmed.prayerapp.core.safety.AppErrors.report("Couldn't load widget previews. Try again later.") }
+            ?: data.also { com.kamalahmed.prayerapp.core.safety.AppErrors.report(L.s(R.string.widget_studio_couldn_t_load_widget_previews)) }
     }
     LifecycleResumeEffect(Unit) { refresh++; onPauseOrDispose { } }
     val pinSupported = remember { AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported }
 
-    SubScreen("Widget studio", onBack) {
+    SubScreen(L.s(R.string.settings_widget_studio), onBack) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Text(
-                "Add a widget from your home screen (long-press → Widgets → Prayer App) or with the button below. " +
-                    "Each widget has its own theme, transparency, sizes and spacing.",
+                L.s(R.string.widget_studio_add_a_widget_from_your),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
@@ -85,13 +87,13 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
                     Text(kind.description, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(16.dp, 12.dp, 16.dp, 4.dp))
                     placed.forEachIndexed { i, id ->
                         RowDivider()
-                        ListRow("Placed widget ${i + 1}", subtitle = "Customize", leading = Icons.Filled.Tune, onClick = { openConfig(ctx, id) })
+                        ListRow(L.s(R.string.widget_studio_placed_widget, L.arg(i + 1)), subtitle = L.s(R.string.widget_studio_customize), leading = Icons.Filled.Tune, onClick = { openConfig(ctx, id) })
                     }
                     if (pinSupported) {
                         Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.End) {
                             FilledTonalButton(onClick = { pin(ctx, kind) }) {
                                 Icon(Icons.Filled.Add, contentDescription = null)
-                                Text(" Add to home screen")
+                                Text(L.s(R.string.widget_studio_add_to_home_screen))
                             }
                         }
                     }
@@ -117,5 +119,5 @@ private fun pin(ctx: Context, kind: WidgetKind) {
         PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
     val ok = AppWidgetManager.getInstance(ctx).requestPinAppWidget(WidgetKinds.component(ctx, kind), null, callback)
-    if (!ok) Toast.makeText(ctx, "Your launcher doesn't support adding widgets from apps", Toast.LENGTH_LONG).show()
+    if (!ok) Toast.makeText(ctx, L.s(R.string.widget_studio_your_launcher_doesn_t_support), Toast.LENGTH_LONG).show()
 }

@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import com.kamalahmed.prayerapp.R
 import com.kamalahmed.prayerapp.core.hijri.HijriCalendar
 import com.kamalahmed.prayerapp.core.hijri.HijriDate
@@ -94,12 +96,12 @@ data class WidgetData(
             // Midnight belonging to the night we are in / approaching.
             val yMid = schedule.day(today.minusDays(1)).midnight
             val mid = if (zNow.isBefore(yMid)) yMid else todayDay.midnight
-            val midnight = WidgetRow(null, "Midnight", "MID", mid, icon(null), isNext = false, passed = !mid.isAfter(zNow))
+            val midnight = WidgetRow(null, L.s(R.string.midnight), L.s(R.string.midnight_abbr), mid, icon(null), isNext = false, passed = !mid.isAfter(zNow))
             val passed = schedule.passedToday(zNow)
             val stats = StreakCalculator.compute(tracker, today, passed, heatmapDays = 1)
             return WidgetData(
                 now = zNow,
-                city = s.cityName,
+                city = com.kamalahmed.prayerapp.core.i18n.cityLabel(s.cityName),
                 listDate = listDate,
                 rows = rows,
                 midnight = midnight,

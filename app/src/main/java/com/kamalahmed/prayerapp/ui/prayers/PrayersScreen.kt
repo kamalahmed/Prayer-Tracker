@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.prayers
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +58,7 @@ fun PrayersScreen(
     if (LocalAdaptive.current.twoPane) PrayersTwoPane(s, trackerContent) else PrayersSinglePane(s, trackerContent)
 }
 
-private fun PrayersUiState.ev(e: PrayerEvent) = "${e.prayer.label(settings.abbreviations)}  ${TimeFormat.time(e.time, settings.use24h)}"
+private fun PrayersUiState.ev(e: PrayerEvent) = L.digits("${e.prayer.label(settings.abbreviations)}  ${TimeFormat.time(e.time, settings.use24h)}")
 
 @Composable
 private fun PrayersSinglePane(s: PrayersUiState, trackerContent: @Composable () -> Unit) {
@@ -66,7 +69,7 @@ private fun PrayersSinglePane(s: PrayersUiState, trackerContent: @Composable () 
         }
         Spacer(Modifier.height(8.dp))
         Text(s.hijri, color = Gold, fontSize = 26.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
-        Text(s.settings.cityName, color = Gold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
+        Text(com.kamalahmed.prayerapp.core.i18n.cityLabel(s.settings.cityName), color = Gold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
         Spacer(Modifier.height(12.dp))
         // The ring takes whatever is left, sized to the smaller dimension so it is never cropped.
         SizedBox(Modifier.fillMaxWidth().weight(1f)) { w, h ->
@@ -94,7 +97,7 @@ private fun PrayersTwoPane(s: PrayersUiState, trackerContent: @Composable () -> 
             verticalArrangement = Arrangement.Center,
         ) {
             Text(s.hijri, color = Gold, fontSize = 26.sp)
-            Text(s.settings.cityName, color = Gold, style = MaterialTheme.typography.bodyMedium)
+            Text(com.kamalahmed.prayerapp.core.i18n.cityLabel(s.settings.cityName), color = Gold, style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(16.dp))
             CardGroup {
                 s.day.forEachIndexed { i, e ->
@@ -118,13 +121,13 @@ private fun PrayersTwoPane(s: PrayersUiState, trackerContent: @Composable () -> 
 @Composable
 private fun Ring(s: PrayersUiState, diameter: Float) {
     val use24 = s.settings.use24h
-    val label = if (s.countUp != null) "since ${s.previous.prayer.displayName}" else "left until"
+    val label = if (s.countUp != null) L.s(R.string.prayers_since, L.arg(s.previous.prayer.displayName)) else L.s(R.string.prayers_left_until)
     val big = if (s.countUp != null) "+" + TimeFormat.countdown(s.countUp) else TimeFormat.countdown(s.remaining)
     // Text scales with the ring so it always fits inside it.
     val k = (diameter / 340f).coerceIn(0.55f, 1.5f)
     Box(
         Modifier.size(diameter.dp).semantics {
-            contentDescription = "$big $label ${s.next.prayer.displayName} at ${TimeFormat.time(s.next.time, use24)}"
+            contentDescription = L.s(R.string.prayers_at, L.arg(big), L.arg(label), L.arg(s.next.prayer.displayName), L.arg(TimeFormat.time(s.next.time, use24)))
         },
         contentAlignment = Alignment.Center,
     ) {
@@ -137,7 +140,7 @@ private fun Ring(s: PrayersUiState, diameter: Float) {
             Text(TimeFormat.time(s.next.time, use24), style = MaterialTheme.typography.bodyLarge)
             s.iqamaRemaining?.let {
                 Spacer(Modifier.height(6.dp))
-                Text("Iqama in ${TimeFormat.countdown(it)}", color = AccentGreen, style = MaterialTheme.typography.labelLarge)
+                Text(L.s(R.string.prayers_iqama_in, L.arg(TimeFormat.countdown(it))), color = AccentGreen, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

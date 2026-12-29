@@ -14,8 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.kamalahmed.prayerapp.core.i18n.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -59,14 +58,14 @@ private data class Tip(val title: String, val body: String, val action: String)
                 if (s.flag) stringResource(R.string.tip_ontime_drop, s.now, s.before, n) else stringResource(R.string.tip_ontime_low, s.now, s.total, n),
                 stringResource(R.string.tip_ontime_action, n))
         }
-        "missed" -> Tip(pluralStringResource(R.plurals.tip_missed_title, s.now, s.now), stringResource(R.string.tip_missed_body), stringResource(R.string.tip_qada_action))
+        "missed" -> Tip(if (s.now == 1) stringResource(R.string.tip_missed_title_one) else stringResource(R.string.tip_missed_title_many, s.now), stringResource(R.string.tip_missed_body), stringResource(R.string.tip_qada_action))
         "quran" -> Tip(
             if (p != null) stringResource(R.string.tip_quran_title, p) else stringResource(R.string.tip_quran_title_any),
             stringResource(R.string.fmt_sentences, if (s.flag) stringResource(R.string.tip_quran_drop, s.now, s.before) else stringResource(R.string.tip_quran_low, s.now),
                 if (p != null) stringResource(R.string.tip_quran_anchor, p) else stringResource(R.string.tip_quran_any)),
             stringResource(R.string.tip_quran_action))
         "sunnah" -> Tip(
-            s.item?.let { stringResource(R.string.tip_sunnah_title, it) } ?: stringResource(R.string.tip_sunnah_title_any),
+            s.item?.let { stringResource(R.string.tip_sunnah_title, s.itemId?.let { id -> com.kamalahmed.prayerapp.nafl.NaflDefaults.displayName(id, it) } ?: it) } ?: stringResource(R.string.tip_sunnah_title_any),
             stringResource(R.string.fmt_sentences, stringResource(R.string.tip_sunnah_body, s.before, s.now),
                 if (s.flag && p != null) stringResource(R.string.tip_sunnah_linked, p) else stringResource(R.string.tip_sunnah_beside)),
             stringResource(R.string.tip_nafl_action))

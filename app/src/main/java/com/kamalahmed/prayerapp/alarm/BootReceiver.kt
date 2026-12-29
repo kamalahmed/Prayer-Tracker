@@ -21,6 +21,16 @@ class BootReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action !in ACTIONS) return
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED || intent.action == Intent.ACTION_APPLICATION_LOCALE_CHANGED) {
+            val app = context.applicationContext
+            com.kamalahmed.prayerapp.core.i18n.LanguageManager.onSystemLocaleChanged(app)
+            // The process may have been started just for this broadcast, so refresh here as well.
+            launchAsync("BootReceiver") {
+                guard("BootReceiver", "channels") { Channels.create(app) }
+                guard("BootReceiver", "widgets") { com.kamalahmed.prayerapp.widget.WidgetUpdater.updateAll(app) }
+            }
+            return
+        }
         launchAsync("BootReceiver") {
             guard("BootReceiver", "channels") { Channels.create(context) }
             guard("BootReceiver", "rescheduleAll") { scheduler.rescheduleAll() }
@@ -33,6 +43,7 @@ class BootReceiver : BroadcastReceiver() {
         val ACTIONS = setOf(
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_LOCALE_CHANGED, Intent.ACTION_APPLICATION_LOCALE_CHANGED,
             android.app.AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,
         )
     }

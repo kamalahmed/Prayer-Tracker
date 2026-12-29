@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -88,11 +92,11 @@ fun UpdateBanner(vm: UpdateViewModel, onOpen: () -> Unit) {
         Icon(Icons.Filled.SystemUpdate, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text("Update available", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
-            Text("Version ${rel.version}" + if (rel.prerelease) " (beta)" else "", style = MaterialTheme.typography.bodySmall,
+            Text(L.s(R.string.update_ui_update_available), fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Text(L.s(if (rel.prerelease) R.string.update_version_beta else R.string.update_version, rel.version.toString()), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        Text(if (s is UpdateState.Downloading) "Downloading…" else "View", color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
+        Text(if (s is UpdateState.Downloading) L.s(R.string.update_ui_downloading) else L.s(R.string.update_ui_view), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -106,66 +110,66 @@ fun UpdateSection(vm: UpdateViewModel) {
     val beta by vm.prefs.includeBeta.collectAsStateWithLifecycle()
     var showNotes by remember { mutableStateOf(false) }
 
-    SectionHeader("Updates")
+    SectionHeader(L.s(R.string.update_ui_updates))
     CardGroup {
         val last = vm.prefs.lastCheck
-        ListRow("Current version", subtitle = "${vm.manager.currentVersion} (build ${vm.manager.currentCode})")
+        ListRow(L.s(R.string.update_ui_current_version), subtitle = L.s(R.string.update_ui_build, vm.manager.currentVersion.toString(), L.arg(vm.manager.currentCode)))
         RowDivider()
         val statusText = when (val st = s) {
-            UpdateState.Idle -> if (last > 0) "Last checked ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(last))}" else "Not checked yet"
-            UpdateState.Checking -> "Checking GitHub…"
-            UpdateState.UpToDate -> "You're on the latest version"
+            UpdateState.Idle -> if (last > 0) L.s(R.string.update_ui_last_checked, L.arg(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, L.locale).format(Date(last)))) else L.s(R.string.update_ui_not_checked_yet)
+            UpdateState.Checking -> L.s(R.string.update_ui_checking_github)
+            UpdateState.UpToDate -> L.s(R.string.update_ui_you_re_on_the_latest)
             is UpdateState.Error -> st.message
             else -> null
         }
-        ListRow("Check for updates", subtitle = statusText, onClick = if (s is UpdateState.Checking || s is UpdateState.Downloading || s is UpdateState.Installing) null else ({ vm.check() })) {
+        ListRow(L.s(R.string.update_ui_check_for_updates), subtitle = statusText, onClick = if (s is UpdateState.Checking || s is UpdateState.Downloading || s is UpdateState.Installing) null else ({ vm.check() })) {
             if (s is UpdateState.Checking) CircularProgressIndicator(Modifier.width(22.dp), strokeWidth = 2.dp)
         }
         val rel = s.release()
         if (rel != null) {
             RowDivider()
             Column(Modifier.padding(16.dp)) {
-                Text("Update available: ${rel.version}" + if (rel.prerelease) " (beta)" else "", fontWeight = FontWeight.SemiBold)
-                rel.apk?.let { Text("%.1f MB".format(it.size / 1_048_576.0), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Text(L.s(if (rel.prerelease) R.string.update_available_beta else R.string.update_available_version, rel.version.toString()), fontWeight = FontWeight.SemiBold)
+                rel.apk?.let { Text(L.s(R.string.update_size, L.f("%.1f", it.size / 1_048_576.0)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (rel.notes.isNotBlank()) {
                     Spacer(Modifier.padding(top = 6.dp))
                     Text(rel.notes.take(280) + if (rel.notes.length > 280) "…" else "", style = MaterialTheme.typography.bodyMedium)
-                    if (rel.notes.length > 280) TextButton(onClick = { showNotes = true }) { Text("Full release notes") }
+                    if (rel.notes.length > 280) TextButton(onClick = { showNotes = true }) { Text(L.s(R.string.update_ui_full_release_notes)) }
                 }
                 Spacer(Modifier.padding(top = 10.dp))
                 when (val st = s) {
                     is UpdateState.Downloading -> {
                         LinearProgressIndicator(progress = { st.fraction }, modifier = Modifier.fillMaxWidth())
                         Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text("%.1f / %.1f MB".format(st.bytes / 1_048_576.0, st.total / 1_048_576.0), style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { vm.manager.cancelDownload() }) { Text("Pause") }
-                            TextButton(onClick = { vm.manager.discardDownload(st.release) }) { Text("Cancel") }
+                            Text(L.s(R.string.update_progress_size, L.f("%.1f", st.bytes / 1_048_576.0), L.f("%.1f", st.total / 1_048_576.0)), style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = { vm.manager.cancelDownload() }) { Text(L.s(R.string.update_ui_pause)) }
+                            TextButton(onClick = { vm.manager.discardDownload(st.release) }) { Text(L.s(R.string.backup_cancel)) }
                         }
                     }
-                    is UpdateState.Downloaded -> Button(onClick = { vm.manager.acceptUpdate(st.release) }, Modifier.fillMaxWidth()) { Text("Install update") }
+                    is UpdateState.Downloaded -> Button(onClick = { vm.manager.acceptUpdate(st.release) }, Modifier.fillMaxWidth()) { Text(L.s(R.string.update_ui_install_update)) }
                     is UpdateState.Installing -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text("Installing… confirm in the system dialog")
+                        CircularProgressIndicator(Modifier.width(20.dp), strokeWidth = 2.dp); Spacer(Modifier.width(10.dp)); Text(L.s(R.string.update_ui_installing_confirm_in_the_system))
                     }
                     else -> Button(onClick = { vm.manager.acceptUpdate(rel) }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                        Text(if (st is UpdateState.Error) "Retry download" else "Download & install")
+                        Text(if (st is UpdateState.Error) L.s(R.string.update_ui_retry_download) else L.s(R.string.update_ui_download_install))
                     }
                 }
             }
         }
         RowDivider()
-        SwitchRow("Auto-check for updates", auto, subtitle = "On app resume (5-minute throttle) and about every 15 minutes when connected") { vm.setAutoCheck(ctx, it) }
-        if (auto) { RowDivider(); SwitchRow("Wi-Fi only", wifi, subtitle = "Check only on unmetered networks") { vm.setWifiOnly(ctx, it) } }
+        SwitchRow(L.s(R.string.update_ui_auto_check_for_updates), auto, subtitle = L.s(R.string.update_ui_on_app_resume_5_minute)) { vm.setAutoCheck(ctx, it) }
+        if (auto) { RowDivider(); SwitchRow(L.s(R.string.update_ui_wi_fi_only), wifi, subtitle = L.s(R.string.update_ui_check_only_on_unmetered_networks)) { vm.setWifiOnly(ctx, it) } }
         RowDivider()
-        SwitchRow("Include beta releases", beta, subtitle = "Get pre-release builds from GitHub") { vm.setIncludeBeta(it) }
+        SwitchRow(L.s(R.string.update_ui_include_beta_releases), beta, subtitle = L.s(R.string.update_ui_get_pre_release_builds_from)) { vm.setIncludeBeta(it) }
     }
 
     if (showNotes) {
         val r = s.release()
         AlertDialog(
             onDismissRequest = { showNotes = false },
-            title = { Text(r?.name ?: "Release notes") },
+            title = { Text(r?.name ?: L.s(R.string.update_ui_release_notes)) },
             text = { Text(r?.notes.orEmpty(), Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(onClick = { showNotes = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { showNotes = false }) { Text(L.s(R.string.prayer_settings_close)) } },
         )
     }
 }

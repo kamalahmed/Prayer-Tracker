@@ -1,43 +1,60 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import java.util.Locale
 
-enum class WidgetKind(val label: String, val description: String) {
-    NEXT_SMALL("Next prayer", "2×2 · next prayer, time and live countdown"),
-    ALL_WIDE("All prayers", "4×1 · all five prayers in a row with the hijri day"),
-    NEXT_STREAK("Next + streak", "3×2 · next prayer, today's progress and streak"),
-    TRACKER("Streak tracker", "4×1 · tap a prayer to mark it prayed"),
-    LARGE("Dashboard", "4×3 · ring, all prayers, hijri date and streak"),
-    MINIMAL("Minimal text", "Text only · next prayer on one line"),
-    TASBIH("Tasbih counter", "2×2 · tap to count a selected daily worship"),
-    IQAMAH_TABLE("Adhan + Iqamah", "4×3 · all prayers with both time columns"),
+enum class WidgetKind(private val labelRes: Int, private val descriptionRes: Int) {
+    NEXT_SMALL(R.string.widget_kind_next_prayer, R.string.widget_kind_desc_next_small),
+    ALL_WIDE(R.string.widget_kind_all_prayers, R.string.widget_kind_desc_all_wide),
+    NEXT_STREAK(R.string.widget_kind_next_streak, R.string.widget_kind_desc_next_streak),
+    TRACKER(R.string.widget_kind_streak_tracker, R.string.widget_kind_desc_tracker),
+    LARGE(R.string.widget_kind_dashboard, R.string.widget_kind_desc_large),
+    MINIMAL(R.string.widget_kind_minimal_text, R.string.widget_kind_desc_minimal),
+    TASBIH(R.string.widget_tasbih, R.string.widget_kind_desc_tasbih),
+    IQAMAH_TABLE(R.string.widget_iqamah, R.string.widget_kind_desc_iqamah_table);
+    val label: String get() = L.s(labelRes)
+    val description: String get() = L.s(descriptionRes)
 }
 
-enum class WidgetTimeMode(val label: String) { START("Start time"), IQAMAH("Iqamah time"), BOTH("Both") }
+enum class WidgetTimeMode(private val labelRes: Int) { START(R.string.widget_start_time), IQAMAH(R.string.widget_iqamah_time), BOTH(R.string.widget_both);
+    val label: String get() = L.s(labelRes)
+}
 
-enum class WidgetTheme(val label: String) { GLASS("Glass"), SOLID("Solid"), MINIMAL("Minimal"), GRADIENT("Gradient"), LIGHT("Light") }
+enum class WidgetTheme(private val labelRes: Int) { GLASS(R.string.widget_glass), SOLID(R.string.widget_solid), MINIMAL(R.string.widget_minimal), GRADIENT(R.string.widget_gradient), LIGHT(R.string.widget_light);
+    val label: String get() = L.s(labelRes)
+}
 
 /** Where the background panel sits inside a taller/wider widget cell. */
-enum class WidgetAlign(val label: String) { TOP("Top"), CENTER("Center"), BOTTOM("Bottom") }
+enum class WidgetAlign(private val labelRes: Int) { TOP(R.string.widget_top), CENTER(R.string.widget_center), BOTTOM(R.string.widget_bottom);
+    val label: String get() = L.s(labelRes)
+}
 
-enum class TickTimes(val label: String) { OFF("Off"), ABOVE("Above tick"), BELOW("Below tick") }
+enum class TickTimes(private val labelRes: Int) { OFF(R.string.mode_off), ABOVE(R.string.widget_above_tick), BELOW(R.string.widget_below_tick);
+    val label: String get() = L.s(labelRes)
+}
 
-enum class WidgetWeight(val label: String) { NORMAL("Regular"), MEDIUM("Medium"), BOLD("Bold") }
+enum class WidgetWeight(private val labelRes: Int) { NORMAL(R.string.widget_regular), MEDIUM(R.string.widget_medium), BOLD(R.string.widget_bold);
+    val label: String get() = L.s(labelRes)
+}
 
 /** Follow the app setting, or force on/off. */
-enum class Tri(val label: String) { APP("Follow app"), ON("On"), OFF("Off") }
+enum class Tri(private val labelRes: Int) { APP(R.string.widget_follow_app), ON(R.string.widget_on), OFF(R.string.mode_off);
+    val label: String get() = L.s(labelRes)
+}
 
-data class NamedColor(val name: String, val argb: Int)
+data class NamedColor(val nameRes: Int, val argb: Int) { val name: String get() = L.s(nameRes) }
 
 val AccentPalette = listOf(
-    NamedColor("Green", 0xFF5BC16B.toInt()),
-    NamedColor("Gold", 0xFFE6A23C.toInt()),
-    NamedColor("Teal", 0xFF2EC4B6.toInt()),
-    NamedColor("Blue", 0xFF4D9DE0.toInt()),
-    NamedColor("Purple", 0xFF9B7BEA.toInt()),
-    NamedColor("Pink", 0xFFE5739C.toInt()),
-    NamedColor("Orange", 0xFFF0883E.toInt()),
-    NamedColor("White", 0xFFF2F2F2.toInt()),
+    NamedColor(R.string.color_green, 0xFF5BC16B.toInt()),
+    NamedColor(R.string.color_gold, 0xFFE6A23C.toInt()),
+    NamedColor(R.string.color_teal, 0xFF2EC4B6.toInt()),
+    NamedColor(R.string.color_blue, 0xFF4D9DE0.toInt()),
+    NamedColor(R.string.color_purple, 0xFF9B7BEA.toInt()),
+    NamedColor(R.string.color_pink, 0xFFE5739C.toInt()),
+    NamedColor(R.string.color_orange, 0xFFF0883E.toInt()),
+    NamedColor(R.string.color_white, 0xFFF2F2F2.toInt()),
 )
 
 /** Per-widget-instance appearance. Stored per appWidgetId. */

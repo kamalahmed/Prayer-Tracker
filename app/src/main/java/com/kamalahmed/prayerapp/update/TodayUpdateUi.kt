@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.Manifest
 import android.content.Intent
 import android.os.Build
@@ -50,23 +53,23 @@ fun TodayUpdateCard(state: UpdateState,update: ()->Unit,later: ()->Unit,notifica
     val rel = state.updateRelease() ?: return
     Surface(Modifier.fillMaxWidth().padding(horizontal = 16.dp,vertical = 6.dp),color = MaterialTheme.colorScheme.primaryContainer,shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(12.dp),verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Update available · ${rel.version}",fontWeight = FontWeight.Bold)
+            Text(L.s(R.string.today_update_ui_update_available, rel.version.toString()),fontWeight = FontWeight.Bold)
             when (state) {
                 is UpdateState.Downloading -> {
                     LinearProgressIndicator(progress = { state.fraction },modifier = Modifier.fillMaxWidth())
-                    Text("Downloading ${(state.fraction*100).toInt()}% · you can leave the app",style = MaterialTheme.typography.bodySmall)
+                    Text(L.s(R.string.today_update_ui_downloading_you_can_leave_the, L.arg((state.fraction*100).toInt())),style = MaterialTheme.typography.bodySmall)
                 }
-                is UpdateState.Installing -> Text("Confirm the update in Android's installer",style = MaterialTheme.typography.bodySmall)
+                is UpdateState.Installing -> Text(L.s(R.string.today_update_ui_confirm_the_update_in_android),style = MaterialTheme.typography.bodySmall)
                 else -> {
                     if (state is UpdateState.Error) Text(state.message,style = MaterialTheme.typography.bodySmall)
-                    else Text(if (state is UpdateState.Downloaded) "Verified download ready to install" else "Accept to download in the background, then install securely.",style = MaterialTheme.typography.bodySmall)
+                    else Text(if (state is UpdateState.Downloaded) L.s(R.string.today_update_ui_verified_download_ready_to_insta) else L.s(R.string.today_update_ui_accept_to_download_in_the),style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = update) { Text("Update") }
-                        TextButton(onClick = later) { Text("Later") }
+                        Button(onClick = update) { Text(L.s(R.string.install_receiver_update)) }
+                        TextButton(onClick = later) { Text(L.s(R.string.notification_later)) }
                     }
                 }
             }
-            if (!notifications) TextButton(onClick = enableNotifications) { Text("Enable update notifications") }
+            if (!notifications) TextButton(onClick = enableNotifications) { Text(L.s(R.string.today_update_ui_enable_update_notifications)) }
         }
     }
 }
@@ -101,10 +104,10 @@ fun UpdateInstallHost(vm: UpdateViewModel = hiltViewModel()) {
         Box(Modifier.fillMaxSize().padding(24.dp),contentAlignment = Alignment.Center) {
             Surface(shape = MaterialTheme.shapes.large,tonalElevation = 12.dp,shadowElevation = 8.dp) {
                 Column(Modifier.widthIn(max = 420.dp).padding(20.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Allow installing updates",style = MaterialTheme.typography.titleLarge)
-                    Text("Your download is verified. On the next Android screen, enable ‘Allow from this source’, then press Back. The installer will continue automatically. If you decline, your file stays ready for later.")
-                    Button(onClick = { guard("UpdateInstall","unknown sources") { context.startActivity(vm.manager.unknownSourcesIntent()) } }) { Text("Open settings") }
-                    TextButton(onClick = { vm.manager.postponeInstall(); permissionFor = null }) { Text("Later") }
+                    Text(L.s(R.string.today_update_ui_allow_installing_updates),style = MaterialTheme.typography.titleLarge)
+                    Text(L.s(R.string.today_update_ui_your_download_is_verified_on))
+                    Button(onClick = { guard("UpdateInstall","unknown sources") { context.startActivity(vm.manager.unknownSourcesIntent()) } }) { Text(L.s(R.string.notification_open_settings)) }
+                    TextButton(onClick = { vm.manager.postponeInstall(); permissionFor = null }) { Text(L.s(R.string.notification_later)) }
                 }
             }
         }

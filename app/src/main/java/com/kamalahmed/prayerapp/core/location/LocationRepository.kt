@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.core.location
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
@@ -64,7 +66,7 @@ class LocationRepository @Inject constructor(
 
     private suspend fun reverseGeocode(lat: Double, lng: Double): String? = withContext(Dispatchers.IO) {
         if (!Geocoder.isPresent()) return@withContext null
-        val geocoder = Geocoder(context, Locale.getDefault())
+        val geocoder = Geocoder(context, L.locale)
         runCatching {
             if (Build.VERSION.SDK_INT >= 33) {
                 suspendCancellableCoroutine { cont ->

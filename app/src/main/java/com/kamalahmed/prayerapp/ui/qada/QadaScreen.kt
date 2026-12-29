@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.qada
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -124,13 +128,13 @@ internal val prayerColors = mapOf(
     QadaPrayer.MAGHRIB to Color(0xFFE76F8E), QadaPrayer.ISHA to Color(0xFFA48BFF), QadaPrayer.WITR to AccentGreen,
 )
 private val OnGreen = Color(0xFF04160A)
-private fun fmt(n: Int) = "%,d".format(Locale.getDefault(), n)
+private fun fmt(n: Int) = "%,d".format(L.locale, n)
 
 /** Snackbar title after logging [n] of each of [prayers]; [todayBefore] is what was already logged today. */
 internal fun snackTitle(prayers: List<QadaPrayer>, n: Int, goalHit: Boolean, todayBefore: Map<QadaPrayer, Int>): String = when {
-    goalHit -> "Daily goal reached · MashaAllah"
-    prayers.size > 1 -> "Full day logged · ${prayers.size} prayers"
-    else -> { val p = prayers.single(); "${p.displayName} +$n · ×${(todayBefore[p] ?: 0) + n} today" }
+    goalHit -> L.s(R.string.qada_daily_goal_reached_mashaallah)
+    prayers.size > 1 -> L.s(R.string.qada_full_day_logged_prayers, L.arg(prayers.size))
+    else -> { val p = prayers.single(); L.s(R.string.qada_today_3, L.arg(p.displayName), L.arg(n), L.arg((todayBefore[p] ?: 0) + n)) }
 }
 
 /** What the snackbar shows after a tap; [id] restarts the auto-hide timer on every new tap. */
@@ -167,26 +171,26 @@ fun QadaScreen(vm: QadaViewModel = hiltViewModel(), onHistory: (() -> Unit)? = n
         prayers.forEach { ticks[it] = (ticks[it] ?: 0) + 1 }
         val remaining = max(0, r.remaining - prayers.sumOf { p -> minOf(n, r.lines.firstOrNull { it.prayer == p }?.remaining ?: 0) })
         val title = snackTitle(prayers, n, goalHit, s.todayByPrayer)
-        snack = QadaSnack(System.nanoTime(), title, "${fmt(remaining)} left", canUndo = true, goal = goalHit)
+        snack = QadaSnack(System.nanoTime(), title, L.s(R.string.qada_left_2, fmt(remaining)), canUndo = true, goal = goalHit)
     }
     val onAdd: (QadaPrayer, Int) -> Unit = { p, n -> vm.log(p, n); logged(listOf(p), n) }
     val onUndo: () -> Unit = {
         vm.undo(); QadaFeedback.play(ctx, QadaFeedback.Kind.UNDO)
-        snack = QadaSnack(System.nanoTime(), "Last log removed", "Totals updated", canUndo = false)
+        snack = QadaSnack(System.nanoTime(), L.s(R.string.qada_last_log_removed), L.s(R.string.qada_totals_updated), canUndo = false)
     }
 
     Box(Modifier.fillMaxSize()) {
         val blocks = mutableListOf<@Composable () -> Unit>()
-        blocks += { Section(1, "Overview", "all qada") { Overview(r) } }
+        blocks += { Section(1, L.s(R.string.qada_overview), L.s(R.string.qada_all_qada)) { Overview(r) } }
         blocks += {
-            Section(2, "Log today", "tap +1 as often as you pray") {
+            Section(2, L.s(R.string.qada_log_today), L.s(R.string.qada_tap_1_as_often_as)) {
                 LogCard(r, s.todayByPrayer, ticks, lastAdd, onAdd = onAdd, onMany = { sheetFor = it },
                     onDay = { vm.logDay(); logged(QadaPrayer.fard, 1) })
             }
         }
-        blocks += { Section(3, "History", "one row per day") { HistoryCard(s, vm, onUndo) } }
-        blocks += { Section(4, "Progress by prayer", "done / owed") { PerPrayer(r.lines) } }
-        blocks += { Section(5, "Pace & finish", "last 30 days") { PaceCard(r, onHistory) } }
+        blocks += { Section(3, L.s(R.string.tab_history), L.s(R.string.qada_one_row_per_day)) { HistoryCard(s, vm, onUndo) } }
+        blocks += { Section(4, L.s(R.string.qada_progress_by_prayer), L.s(R.string.qada_done_owed)) { PerPrayer(r.lines) } }
+        blocks += { Section(5, L.s(R.string.qada_pace_finish), L.s(R.string.qada_last_30_days)) { PaceCard(r, onHistory) } }
         blocks += {
             SettingsSection(s.config.dailyGoal, s.config.reminder, s.config.reminderMinute, s.haptics, vm,
                 onEdit = { editing = true }, onReset = { confirmReset = true })
@@ -207,10 +211,10 @@ fun QadaScreen(vm: QadaViewModel = hiltViewModel(), onHistory: (() -> Unit)? = n
     }
     if (confirmReset) AlertDialog(
         onDismissRequest = { confirmReset = false },
-        title = { Text("Reset qada tracker?") },
-        text = { Text("This deletes your debt and the whole make-up log. It can't be undone.") },
-        confirmButton = { TextButton(onClick = { vm.reset(); confirmReset = false }) { Text("Reset", color = Danger) } },
-        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
+        title = { Text(L.s(R.string.qada_reset_qada_tracker)) },
+        text = { Text(L.s(R.string.qada_this_deletes_your_debt_and)) },
+        confirmButton = { TextButton(onClick = { vm.reset(); confirmReset = false }) { Text(L.s(R.string.qada_reset_2), color = Danger) } },
+        dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(L.s(R.string.backup_cancel)) } },
     )
 }
 
@@ -226,7 +230,7 @@ private fun Section(n: Int, title: String, hint: String, content: @Composable Co
 internal fun SectionTitle(n: Int, title: String, hint: String, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(22.dp).clip(CircleShape).background(CardHigh), contentAlignment = Alignment.Center) {
-            Text("$n", fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Bold)
+            Text(L.digits("$n"), fontSize = 11.sp, color = TextSecondary, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(8.dp))
         Text(title, fontWeight = FontWeight.Bold, fontSize = 16.sp, modifier = Modifier.weight(1f))
@@ -251,19 +255,19 @@ private fun Overview(r: QadaReport) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ProgressRing(progress, 92.dp, AccentGreen, stroke = 9.dp) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("%.1f%%".format(Locale.getDefault(), r.progress * 100), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("made up", fontSize = 10.sp, color = TextSecondary)
+                    Text("%.1f%%".format(L.locale, r.progress * 100), fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text(L.s(R.string.qada_made_up), fontSize = 10.sp, color = TextSecondary)
                 }
             }
             Spacer(Modifier.width(16.dp))
             Column {
                 Text(fmt(remaining), fontSize = 32.sp, fontWeight = FontWeight.Bold, color = Gold)
-                Text("prayers still to go", color = TextSecondary)
-                Text(buildString { append(fmt(r.totalDone)); append(" prayers made up of "); append(fmt(r.totalOwed)) },
+                Text(L.s(R.string.qada_prayers_still_to_go), color = TextSecondary)
+                Text(L.s(R.string.qada_made_up_of, fmt(r.totalDone), fmt(r.totalOwed)),
                     style = MaterialTheme.typography.labelMedium, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
             }
         }
-        if (r.hasDebt && r.remaining == 0) Text("All recorded qada is complete. MashaAllah!", color = AccentGreen, fontWeight = FontWeight.SemiBold,
+        if (r.hasDebt && r.remaining == 0) Text(L.s(R.string.qada_all_recorded_qada_is_complete), color = AccentGreen, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.padding(top = 10.dp))
     }
 }
@@ -278,11 +282,11 @@ private fun LogCard(
     LaunchedEffect(r.today) { if (r.today > 0) { todayPop.snapTo(1.35f); todayPop.animateTo(1f, spring(Spring.DampingRatioMediumBouncy)) } }
     QCard(border = if (goalMet) Gold.copy(alpha = 0.45f) else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("${r.today}", fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.scale(todayPop.value))
-            Text(if (r.goal > 0) " of ${r.goal} today" else " today", color = TextSecondary, modifier = Modifier.weight(1f))
+            Text(L.digits("${r.today}"), fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.scale(todayPop.value))
+            Text(if (r.goal > 0) L.s(R.string.qada_of_today, L.arg(r.goal)) else L.s(R.string.qada_today_2), color = TextSecondary, modifier = Modifier.weight(1f))
             when {
-                goalMet -> Pill("Goal reached", AccentGreen, Icons.Filled.Check)
-                r.goal > 0 -> Pill("${r.goal - r.today} to goal", TextSecondary)
+                goalMet -> Pill(L.s(R.string.qada_goal_reached), AccentGreen, Icons.Filled.Check)
+                r.goal > 0 -> Pill(L.s(R.string.qada_to_goal, L.arg(r.goal - r.today)), TextSecondary)
             }
         }
         if (r.goal > 0) {
@@ -294,7 +298,7 @@ private fun LogCard(
         r.lines.forEach { l -> LogRow(l, todayBy[l.prayer] ?: 0, ticks[l.prayer] ?: 0, lastAdd, onAdd, onMany) }
         FilledTonalButton(onClick = onDay, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             colors = ButtonDefaults.filledTonalButtonColors(containerColor = AccentGreenDim)) {
-            Text("+1 full day (5)", fontWeight = FontWeight.Bold)
+            Text(L.s(R.string.qada_1_full_day_5), fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -328,7 +332,7 @@ private fun LogRow(l: QadaLine, today: Int, tick: Int, lastAdd: Int, onAdd: (Qad
     Row(
         Modifier.fillMaxWidth().padding(vertical = 2.dp).clip(RoundedCornerShape(14.dp)).background(bg)
             .border(1.dp, border, RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 8.dp)
-            .semantics { if (done) contentDescription = "${l.prayer.displayName} done today, $today times" },
+            .semantics { if (done) contentDescription = L.s(R.string.qada_done_today_times, L.arg(l.prayer.displayName), L.arg(today)) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -342,21 +346,21 @@ private fun LogRow(l: QadaLine, today: Int, tick: Int, lastAdd: Int, onAdd: (Qad
                 Text(l.prayer.displayName, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 if (done) {
                     Spacer(Modifier.width(7.dp))
-                    Text("×$today", Modifier.scale(pop.value).clip(RoundedCornerShape(10.dp)).background(AccentGreen).padding(horizontal = 7.dp),
+                    Text(L.digits("×$today"), Modifier.scale(pop.value).clip(RoundedCornerShape(10.dp)).background(AccentGreen).padding(horizontal = 7.dp),
                         color = OnGreen, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 }
             }
             Row {
-                if (done) Text("Done today · ", color = AccentGreen, style = MaterialTheme.typography.labelSmall)
-                Text("${fmt(l.remaining)} left", color = TextSecondary, style = MaterialTheme.typography.labelSmall)
+                if (done) Text(L.s(R.string.qada_done_today), color = AccentGreen, style = MaterialTheme.typography.labelSmall)
+                Text(L.s(R.string.qada_left_2, fmt(l.remaining)), color = TextSecondary, style = MaterialTheme.typography.labelSmall)
             }
         }
         OutlinedButton(onClick = { onMany(l.prayer) }, contentPadding = PaddingValues(horizontal = 11.dp),
-            modifier = Modifier.semantics { contentDescription = "Add several ${l.prayer.displayName}" }) { Text("+N") }
+            modifier = Modifier.semantics { contentDescription = L.s(R.string.qada_add_several, L.arg(l.prayer.displayName)) }) { Text(L.s(R.string.qada_n)) }
         Spacer(Modifier.width(8.dp))
         Box(contentAlignment = Alignment.Center) {
-            PressButton("+1", "Add one ${l.prayer.displayName}") { onAdd(l.prayer, 1) }
-            if (fly.value < 1f) Text("+$lastAdd", color = AccentGreen, fontWeight = FontWeight.Black, fontSize = 20.sp,
+            PressButton(L.digits("+1"), L.s(R.string.qada_add_one, L.arg(l.prayer.displayName))) { onAdd(l.prayer, 1) }
+            if (fly.value < 1f) Text(L.digits("+$lastAdd"), color = AccentGreen, fontWeight = FontWeight.Black, fontSize = 20.sp,
                 modifier = Modifier.offset(y = (-46 * fly.value - 6).dp).alpha((1f - fly.value) * if (fly.value < 0.2f) fly.value * 5 else 1f))
         }
     }
@@ -396,7 +400,7 @@ private fun QadaSnackbar(snack: QadaSnack?, onUndo: () -> Unit, onTimeout: () ->
                 Text(s.title, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 Text(s.detail, color = TextSecondary, fontSize = 11.5.sp)
             }
-            if (s.canUndo) TextButton(onClick = onUndo) { Text("UNDO", color = Gold, fontWeight = FontWeight.ExtraBold) }
+            if (s.canUndo) TextButton(onClick = onUndo) { Text(L.s(R.string.qada_undo_caps), color = Gold, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }
@@ -407,40 +411,40 @@ private fun AddManySheet(p: QadaPrayer, onDismiss: () -> Unit, onAdd: (Int) -> U
     var n by rememberSaveable { mutableIntStateOf(5) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Color(0xFF1F1F22)) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Add several ${p.displayName}", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("For catching up a batch at once. Logged as one entry; one Undo removes it.", color = TextSecondary, fontSize = 12.5.sp)
+            Text(L.s(R.string.qada_add_several, L.arg(p.displayName)), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(L.s(R.string.qada_for_catching_up_a_batch), color = TextSecondary, fontSize = 12.5.sp)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(2, 5, 10, 20, 50, 100).forEach { q -> FilterChip(n == q, { n = q }, label = { Text("$q") }) }
+                listOf(2, 5, 10, 20, 50, 100).forEach { q -> FilterChip(n == q, { n = q }, label = { Text(L.digits("$q")) }) }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { n = (n - 10).coerceAtLeast(1) }) { Text("−10") }
-                TextButton(onClick = { n = (n - 1).coerceAtLeast(1) }, modifier = Modifier.semantics { contentDescription = "One fewer" }) { Text("−", fontSize = 22.sp) }
-                Text("$n", fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
-                TextButton(onClick = { n = (n + 1).coerceAtMost(1000) }, modifier = Modifier.semantics { contentDescription = "One more" }) { Text("+", fontSize = 22.sp) }
-                OutlinedButton(onClick = { n = (n + 10).coerceAtMost(1000) }) { Text("+10") }
+                OutlinedButton(onClick = { n = (n - 10).coerceAtLeast(1) }) { Text(L.digits("−10")) }
+                TextButton(onClick = { n = (n - 1).coerceAtLeast(1) }, modifier = Modifier.semantics { contentDescription = L.s(R.string.qada_one_fewer_2) }) { Text("−", fontSize = 22.sp) }
+                Text(L.digits("$n"), fontSize = 30.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(72.dp))
+                TextButton(onClick = { n = (n + 1).coerceAtMost(1000) }, modifier = Modifier.semantics { contentDescription = L.s(R.string.qada_one_more_2) }) { Text("+", fontSize = 22.sp) }
+                OutlinedButton(onClick = { n = (n + 10).coerceAtMost(1000) }) { Text(L.digits("+10")) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(L.s(R.string.backup_cancel)) }
                 Button(onClick = { onAdd(n) }, modifier = Modifier.weight(2f),
-                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = OnGreen)) { Text("Add $n ${p.displayName}", fontWeight = FontWeight.Bold) }
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = OnGreen)) { Text(L.s(R.string.qada_add, L.arg(n), L.arg(p.displayName)), fontWeight = FontWeight.Bold) }
             }
         }
     }
 }
 
-private val dayFmt = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
-private val monthFmt = DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
+private val dayFmt get() = L.formatter("EEE d MMM")
+private val monthFmt get() = L.formatter("MMMM yyyy")
 
 internal fun historyLabel(row: QadaHistoryRow, today: LocalDate): String = when (row.kind) {
     QadaHistoryRow.Kind.DAY -> when (row.start) {
-        today -> "Today · ${row.start.format(dayFmt)}"
-        today.minusDays(1) -> "Yesterday · ${row.start.format(dayFmt)}"
+        today -> L.s(R.string.qada_today, L.arg(row.start.format(dayFmt)))
+        today.minusDays(1) -> L.s(R.string.qada_yesterday, L.arg(row.start.format(dayFmt)))
         else -> row.start.format(dayFmt)
     }
-    QadaHistoryRow.Kind.WEEK -> if (row.start.month == row.end.month) "${row.start.dayOfMonth}–${row.end.dayOfMonth} ${row.start.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}"
-        else "${row.start.dayOfMonth} ${row.start.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())} – ${row.end.dayOfMonth} ${row.end.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}"
+    QadaHistoryRow.Kind.WEEK -> if (row.start.month == row.end.month) L.digits("${row.start.dayOfMonth}–${row.end.dayOfMonth} ${row.start.month.getDisplayName(TextStyle.SHORT, L.locale)}")
+        else L.digits("${row.start.dayOfMonth} ${row.start.month.getDisplayName(TextStyle.SHORT, L.locale)} – ${row.end.dayOfMonth} ${row.end.month.getDisplayName(TextStyle.SHORT, L.locale)}")
     QadaHistoryRow.Kind.MONTH -> row.start.format(monthFmt)
-    QadaHistoryRow.Kind.YEAR -> "${row.start.year}"
+    QadaHistoryRow.Kind.YEAR -> L.n(row.start.year)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -452,20 +456,20 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
     QCard(Modifier, null) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
             Text(fmt(s.report.totalDone), fontWeight = FontWeight.Bold, fontSize = 17.sp)
-            Text(" made up · this week ${s.report.weekly.lastOrNull()?.second ?: 0}", color = TextSecondary, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
+            Text(L.s(R.string.qada_made_up_this_week, L.arg(s.report.weekly.lastOrNull()?.second ?: 0)), color = TextSecondary, fontSize = 12.5.sp, modifier = Modifier.weight(1f))
             if (s.canUndo) OutlinedButton(onClick = onUndo, contentPadding = PaddingValues(horizontal = 10.dp)) {
-                Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(15.dp)); Spacer(Modifier.width(4.dp)); Text("Undo last", fontSize = 12.sp)
+                Icon(Icons.AutoMirrored.Filled.Undo, null, Modifier.size(15.dp)); Spacer(Modifier.width(4.dp)); Text(L.s(R.string.qada_undo_last), fontSize = 12.sp)
             }
         }
         if (s.history.isEmpty()) {
-            Text("Nothing logged yet. Tap +1 above each time you finish a make-up prayer.", color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
+            Text(L.s(R.string.qada_nothing_logged_yet_tap_1), color = TextSecondary, style = MaterialTheme.typography.bodyMedium)
             return@QCard
         }
         var dividerShown = false
         s.history.forEach { row ->
             if (row.kind != QadaHistoryRow.Kind.DAY && !dividerShown) {
                 dividerShown = true
-                Text("EARLIER · FOLDED BY WEEK AND MONTH", fontSize = 10.5.sp, letterSpacing = 1.2.sp, color = Color(0xFF77777C),
+                Text(L.s(R.string.qada_earlier_folded_by_week_and), fontSize = 10.5.sp, letterSpacing = 1.2.sp, color = Color(0xFF77777C),
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 2.dp))
             }
             val isOpen = open[row.key] == true
@@ -484,14 +488,14 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
                             prayers.filter { (row.perPrayer[it] ?: 0) > 0 }.forEach { p ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(7.dp).clip(CircleShape).background(prayerColors.getValue(p)))
-                                    Text(" ${p.displayName.first()}${row.perPrayer[p]}", fontSize = 11.5.sp, color = Color(0xFFD0D0D4), fontWeight = FontWeight.SemiBold)
+                                    Text(" ${if (L.isBangla) p.abbr + " " else p.displayName.first().toString()}${L.n(row.perPrayer[p] ?: 0)}", fontSize = 11.5.sp, color = Color(0xFFD0D0D4), fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                        } else Text("${row.activeDays} ${if (row.activeDays == 1) "day" else "days"}", fontSize = 11.5.sp, color = TextSecondary)
+                        } else Text(L.p(R.plurals.days, row.activeDays), fontSize = 11.5.sp, color = TextSecondary)
                     }
                     Text(fmt(row.total), Modifier.clip(RoundedCornerShape(10.dp)).background(if (isToday) AccentGreen else CardHigh).padding(horizontal = 9.dp, vertical = 2.dp),
                         fontWeight = FontWeight.Bold, fontSize = 13.sp, color = if (isToday) OnGreen else Color.Unspecified)
-                    Icon(Icons.Filled.KeyboardArrowRight, if (isOpen) "Collapse" else "Expand", Modifier.rotate(if (isOpen) 90f else 0f), tint = TextSecondary)
+                    Icon(Icons.Filled.KeyboardArrowRight, if (isOpen) L.s(R.string.qada_collapse) else L.s(R.string.qada_expand), Modifier.rotate(if (isOpen) 90f else 0f), tint = TextSecondary)
                 }
                 if (isOpen) when {
                     row.kind == QadaHistoryRow.Kind.DAY && editing == row.key -> Column(Modifier.padding(horizontal = 8.dp)) {
@@ -501,15 +505,15 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
                                 Box(Modifier.size(9.dp).clip(CircleShape).background(prayerColors.getValue(p)))
                                 Text(p.displayName, Modifier.weight(1f).padding(start = 10.dp))
                                 OutlinedButton(onClick = { vm.setDayCount(row.start, p, c - 1) }, enabled = c > 0, contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.width(44.dp).semantics { contentDescription = "One fewer ${p.displayName}" }) { Text("−") }
-                                Text("$c", Modifier.width(36.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
+                                    modifier = Modifier.width(44.dp).semantics { contentDescription = L.s(R.string.qada_one_fewer, L.arg(p.displayName)) }) { Text("−") }
+                                Text(L.digits("$c"), Modifier.width(36.dp), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                                 OutlinedButton(onClick = { vm.setDayCount(row.start, p, c + 1) }, contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier.width(44.dp).semantics { contentDescription = "One more ${p.displayName}" }) { Text("+") }
+                                    modifier = Modifier.width(44.dp).semantics { contentDescription = L.s(R.string.qada_one_more, L.arg(p.displayName)) }) { Text("+") }
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
-                            Text("Changes save right away and update totals.", fontSize = 11.5.sp, color = TextSecondary, modifier = Modifier.weight(1f))
-                            Button(onClick = { editing = null }, colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = OnGreen)) { Text("Done") }
+                            Text(L.s(R.string.qada_changes_save_right_away_and), fontSize = 11.5.sp, color = TextSecondary, modifier = Modifier.weight(1f))
+                            Button(onClick = { editing = null }, colors = ButtonDefaults.buttonColors(containerColor = AccentGreen, contentColor = OnGreen)) { Text(L.s(R.string.action_done)) }
                         }
                     }
                     row.kind == QadaHistoryRow.Kind.DAY -> Column(Modifier.padding(horizontal = 10.dp)) {
@@ -518,23 +522,23 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
                                 Row(Modifier.weight(1f).padding(end = 14.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(8.dp).clip(CircleShape).background(prayerColors.getValue(p)))
                                     Text(p.displayName, Modifier.weight(1f).padding(start = 6.dp), fontSize = 12.5.sp)
-                                    Text("${row.perPrayer[p]}", fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                                    Text(L.digits("${row.perPrayer[p]}"), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                                 }
                             }; if (pair.size == 1) Spacer(Modifier.weight(1f)) }
                         }
                         Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-                            if (isToday && s.canUndo) OutlinedButton(onClick = onUndo, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Undo last", fontSize = 12.sp) }
+                            if (isToday && s.canUndo) OutlinedButton(onClick = onUndo, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(L.s(R.string.qada_undo_last), fontSize = 12.sp) }
                             OutlinedButton(onClick = { editing = row.key }, contentPadding = PaddingValues(horizontal = 10.dp)) {
-                                Icon(Icons.Filled.Edit, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text("Edit day", fontSize = 12.sp)
+                                Icon(Icons.Filled.Edit, null, Modifier.size(14.dp)); Spacer(Modifier.width(4.dp)); Text(L.s(R.string.qada_edit_day), fontSize = 12.sp)
                             }
                         }
                     }
                     else -> Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                         row.children.forEach { c ->
                             Row(Modifier.padding(vertical = 2.dp)) {
-                                Text(if (c.kind == QadaHistoryRow.Kind.MONTH && row.kind == QadaHistoryRow.Kind.YEAR) c.start.month.getDisplayName(TextStyle.FULL, Locale.getDefault()) else historyLabel(c, s.today),
+                                Text(if (c.kind == QadaHistoryRow.Kind.MONTH && row.kind == QadaHistoryRow.Kind.YEAR) c.start.month.getDisplayName(TextStyle.FULL, L.locale) else historyLabel(c, s.today),
                                     Modifier.weight(1f), fontSize = 12.5.sp, color = Color(0xFFCFCFD3))
-                                Text("${c.activeDays} d · ", fontSize = 11.5.sp, color = TextSecondary)
+                                Text(L.s(R.string.qada_d, L.arg(c.activeDays)), fontSize = 11.5.sp, color = TextSecondary)
                                 Text(fmt(c.total), fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                             }
                         }
@@ -542,7 +546,7 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
                 }
             }
         }
-        Text("One row per day, then per month and year: the list stays short however many prayers you log.",
+        Text(L.s(R.string.qada_one_row_per_day_then),
             fontSize = 11.sp, color = TextSecondary, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -556,7 +560,7 @@ private fun PerPrayer(lines: List<QadaLine>) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(prayerColors.getValue(l.prayer)))
                     Text(l.prayer.displayName, Modifier.weight(1f).padding(start = 8.dp), fontWeight = FontWeight.Medium)
-                    Text("${fmt(l.done)} / ${fmt(l.owed)}", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Text(L.digits("${fmt(l.done)} / ${fmt(l.owed)}"), style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 5.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(CardHigh)) {
                     if (pct > 0f) Box(Modifier.fillMaxWidth(pct).height(8.dp).clip(RoundedCornerShape(4.dp)).background(prayerColors.getValue(l.prayer)))
@@ -571,24 +575,24 @@ internal fun finishAt(remaining: Int, perDay: Double, today: LocalDate): LocalDa
 
 @Composable
 private fun PaceCard(r: QadaReport, onHistory: (() -> Unit)?) {
-    val f = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault())
+    val f = L.formatter("MMM yyyy")
     val today = LocalDate.now()
     val target = if (r.goal > 0) r.goal else 5
     QCard {
         if (r.hasDebt && r.remaining == 0) {
-            Text("All recorded qada is complete. MashaAllah!", color = AccentGreen, fontWeight = FontWeight.SemiBold)
+            Text(L.s(R.string.qada_all_recorded_qada_is_complete), color = AccentGreen, fontWeight = FontWeight.SemiBold)
         } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            PaceStat("%.1f".format(Locale.getDefault(), r.pacePerDay), "a day now", Color.Unspecified)
-            PaceStat(r.finishDate?.format(f) ?: "—", if (r.finishDate == null) "log to estimate" else "at this pace", Gold)
-            PaceStat(finishAt(r.remaining, target.toDouble(), today)?.format(f) ?: "—", "at $target a day", AccentGreen)
+            PaceStat("%.1f".format(L.locale, r.pacePerDay), L.s(R.string.qada_a_day_now), Color.Unspecified)
+            PaceStat(r.finishDate?.format(f) ?: "—", if (r.finishDate == null) L.s(R.string.qada_log_to_estimate) else L.s(R.string.qada_at_this_pace), Gold)
+            PaceStat(finishAt(r.remaining, target.toDouble(), today)?.format(f) ?: "—", L.s(R.string.qada_at_a_day, L.arg(target)), AccentGreen)
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            PaceStat("${r.today}", "today", Color.Unspecified); PaceStat("${r.last7}", "7 days", Color.Unspecified)
-            PaceStat("${r.last30}", "30 days", Color.Unspecified); PaceStat("${r.streakDays}", "day streak", Color.Unspecified)
+            PaceStat(L.digits("${r.today}"), L.s(R.string.qada_today_lower), Color.Unspecified); PaceStat(L.digits("${r.last7}"), L.s(R.string.qada_7_days), Color.Unspecified)
+            PaceStat(L.digits("${r.last30}"), L.s(R.string.qada_30_days), Color.Unspecified); PaceStat(L.digits("${r.streakDays}"), L.s(R.string.qada_day_streak), Color.Unspecified)
         }
-        Text("Made up so far ≈ ${QadaStats.span(r.daysEquivalent.toInt())} of prayers (5 prayers = 1 day)",
+        Text(L.s(R.string.qada_made_up_so_far_of, L.arg(QadaStats.span(r.daysEquivalent.toInt()))),
             style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.padding(top = 10.dp))
-        if (onHistory != null) TextButton(onClick = onHistory) { Text(androidx.compose.ui.res.stringResource(com.kamalahmed.prayerapp.R.string.qada_see_history)) }
+        if (onHistory != null) TextButton(onClick = onHistory) { Text(com.kamalahmed.prayerapp.core.i18n.stringResource(com.kamalahmed.prayerapp.R.string.qada_see_history)) }
     }
 }
 
@@ -605,44 +609,44 @@ private fun SettingsSection(goal: Int, reminder: Boolean, minute: Int, haptics: 
     var open by rememberSaveable { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     Column {
-        SectionTitle(6, "Goal, reminder & debt", "", Modifier.clickable { open = !open })
+        SectionTitle(6, L.s(R.string.qada_goal_reminder_debt), "", Modifier.clickable { open = !open })
         QCard {
             Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
-                Text(listOf(if (goal == 0) "No daily goal" else "Goal $goal/day", if (reminder && goal > 0) "Reminder %02d:%02d".format(minute / 60, minute % 60) else "Reminder off",
-                    if (haptics) "Vibration on" else "Vibration off").joinToString(" · "), fontSize = 12.5.sp, color = TextSecondary, modifier = Modifier.weight(1f))
-                Icon(Icons.Filled.KeyboardArrowRight, if (open) "Collapse settings" else "Expand settings", Modifier.rotate(if (open) 90f else 0f), tint = TextSecondary)
+                Text(listOf(if (goal == 0) L.s(R.string.qada_no_daily_goal) else L.s(R.string.qada_goal_day, L.arg(goal)), if (reminder && goal > 0) L.s(R.string.qada_reminder_at, L.digits("%02d:%02d".format(Locale.US, minute / 60, minute % 60))) else L.s(R.string.qada_reminder_off),
+                    if (haptics) L.s(R.string.qada_vibration_on) else L.s(R.string.qada_vibration_off)).joinToString(" · "), fontSize = 12.5.sp, color = TextSecondary, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.KeyboardArrowRight, if (open) L.s(R.string.qada_collapse_settings) else L.s(R.string.qada_expand_settings), Modifier.rotate(if (open) 90f else 0f), tint = TextSecondary)
             }
             if (open) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-                    Text("Daily goal", Modifier.weight(1f))
+                    Text(L.s(R.string.qada_daily_goal), Modifier.weight(1f))
                     OutlinedButton(onClick = { vm.setGoal(goal - 1) }, enabled = goal > 0) { Text("−") }
-                    Text(if (goal == 0) "Off" else "$goal", Modifier.width(48.dp), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    Text(if (goal == 0) L.s(R.string.mode_off) else L.digits("$goal"), Modifier.width(48.dp), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     OutlinedButton(onClick = { vm.setGoal(goal + 1) }) { Text("+") }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Daily reminder")
-                        Text(if (goal == 0) "Set a daily goal first" else "At %02d:%02d if the goal isn't met".format(minute / 60, minute % 60),
+                        Text(L.s(R.string.qada_daily_reminder))
+                        Text(if (goal == 0) L.s(R.string.qada_set_a_daily_goal_first) else L.s(R.string.qada_reminder_desc, L.digits("%02d:%02d".format(Locale.US, minute / 60, minute % 60))),
                             style = MaterialTheme.typography.labelSmall, color = TextSecondary, modifier = Modifier.clickable(enabled = goal > 0) { pickTime = true })
                     }
                     Switch(checked = reminder && goal > 0, onCheckedChange = { vm.setReminder(it) }, enabled = goal > 0)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Tap vibration")
-                        Text("Shared with the Tasbih counter's tap haptics", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                        Text(L.s(R.string.qada_tap_vibration))
+                        Text(L.s(R.string.qada_shared_with_the_tasbih_counter), style = MaterialTheme.typography.labelSmall, color = TextSecondary)
                     }
                     Switch(checked = haptics, onCheckedChange = { vm.setHaptics(it) })
                 }
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onEdit) { Text("Edit debt") }
-                    TextButton(onClick = onReset) { Text("Reset…", color = Danger) }
+                    OutlinedButton(onClick = onEdit) { Text(L.s(R.string.qada_edit_debt)) }
+                    TextButton(onClick = onReset) { Text(L.s(R.string.qada_reset), color = Danger) }
                 }
             }
         }
     }
     if (pickTime) {
-        NumberDialog("Reminder hour", "Hour of day (0–23)", minute / 60, onDismiss = { pickTime = false },
+        NumberDialog(L.s(R.string.qada_reminder_hour), L.s(R.string.qada_hour_of_day_0_23), minute / 60, onDismiss = { pickTime = false },
             onConfirm = { vm.setReminderMinute(it * 60); pickTime = false }, max = 23, min = 0)
     }
 }
@@ -655,12 +659,12 @@ private fun NumberDialog(title: String, label: String, initial: Int, onDismiss: 
     AlertDialog(
         onDismissRequest = onDismiss, title = { Text(title) },
         text = {
-            OutlinedTextField(text, { text = it.filter(Char::isDigit).take(7) }, label = { Text(label) }, singleLine = true,
-                isError = !ok, supportingText = { if (!ok) Text("Enter $min–$max") },
+            OutlinedTextField(text, { text = L.ascii(it).filter(Char::isDigit).take(7) }, label = { Text(label) }, singleLine = true,
+                isError = !ok, supportingText = { if (!ok) Text(L.s(R.string.qada_enter, L.arg(min), L.arg(max))) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         },
-        confirmButton = { TextButton(onClick = { if (ok) onConfirm(v!!) }, enabled = ok) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = { if (ok) onConfirm(v!!) }, enabled = ok) { Text(L.s(R.string.action_ok)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L.s(R.string.backup_cancel)) } },
     )
 }
 
@@ -679,36 +683,36 @@ private fun DebtSetup(
     var to by rememberSaveable { mutableStateOf("") }
     var exclude by rememberSaveable { mutableStateOf("0") }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Panel("Make up missed prayers",
-            "Qada lets you track prayers you are making up from the past. Work out how many you owe, then log each one as you pray it.") {}
-        Panel("1 · Calculate (optional)", "Fills in the counts below. You can still edit them.") {
+        Panel(L.s(R.string.qada_make_up_missed_prayers),
+            L.s(R.string.qada_qada_lets_you_track_prayers)) {}
+        Panel(L.s(R.string.qada_1_calculate_optional), L.s(R.string.qada_fills_in_the_counts_below)) {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("Years & months", "Date range").forEachIndexed { i, l ->
+                listOf(L.s(R.string.qada_years_months), L.s(R.string.qada_date_range)).forEachIndexed { i, l ->
                     SegmentedButton(selected = mode == i, onClick = { mode = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(l) }
                 }
             }
             Spacer(Modifier.height(8.dp))
             if (mode == 0) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumField("Years", years, Modifier.weight(1f)) { years = it }
-                NumField("Months", months, Modifier.weight(1f)) { months = it }
+                NumField(L.s(R.string.qada_years), years, Modifier.weight(1f)) { years = it }
+                NumField(L.s(R.string.qada_months), months, Modifier.weight(1f)) { months = it }
             } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(from, { from = it.take(10) }, Modifier.weight(1f), label = { Text("From (YYYY-MM-DD)") }, singleLine = true)
-                OutlinedTextField(to, { to = it.take(10) }, Modifier.weight(1f), label = { Text("To (YYYY-MM-DD)") }, singleLine = true)
+                OutlinedTextField(from, { from = L.ascii(it).take(10) }, Modifier.weight(1f), label = { Text(L.s(R.string.qada_from_yyyy_mm_dd)) }, singleLine = true)
+                OutlinedTextField(to, { to = L.ascii(it).take(10) }, Modifier.weight(1f), label = { Text(L.s(R.string.qada_to_yyyy_mm_dd)) }, singleLine = true)
             }
-            NumField("Days to exclude per month (e.g. menstruation)", exclude, Modifier.fillMaxWidth().padding(top = 8.dp)) { exclude = it }
+            NumField(L.s(R.string.qada_days_to_exclude_per_month), exclude, Modifier.fillMaxWidth().padding(top = 8.dp)) { exclude = it }
             val days = if (mode == 0) QadaCalculator.daysFor(years.toIntOrNull() ?: 0, months.toIntOrNull() ?: 0) else {
                 val a = runCatching { LocalDate.parse(from.trim()) }.getOrNull(); val b = runCatching { LocalDate.parse(to.trim()) }.getOrNull()
                 if (a != null && b != null) QadaCalculator.daysBetween(a, b) else 0
             }
             val net = QadaCalculator.applyExclusion(days, (exclude.toIntOrNull() ?: 0).coerceIn(0, 15))
-            Text(if (net > 0) "$net days ≈ ${QadaStats.span(net)} → $net of each prayer" else "Enter a period to calculate.",
+            Text(if (net > 0) L.s(R.string.qada_days_of_each_prayer, L.arg(net), L.arg(QadaStats.span(net)), L.arg(net)) else L.s(R.string.qada_enter_a_period_to_calculate),
                 style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 8.dp))
             Button(onClick = { QadaCalculator.counts(net, witr).forEach { (p, n) -> counts[p] = "$n" } }, enabled = net > 0,
-                modifier = Modifier.padding(top = 6.dp)) { Text("Fill counts") }
+                modifier = Modifier.padding(top = 6.dp)) { Text(L.s(R.string.qada_fill_counts)) }
         }
-        Panel("2 · Prayers owed") {
+        Panel(L.s(R.string.qada_2_prayers_owed)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Include Witr", Modifier.weight(1f))
+                Text(L.s(R.string.qada_include_witr), Modifier.weight(1f))
                 Switch(checked = witr, onCheckedChange = { witr = it })
             }
             QadaPrayer.entries.filter { it != QadaPrayer.WITR || witr }.forEach { p ->
@@ -717,16 +721,16 @@ private fun DebtSetup(
             Row(Modifier.padding(top = 6.dp)) {
                 listOf(1, 5, 10).forEach { y ->
                     FilterChip(false, { val n = QadaCalculator.daysFor(y, 0); QadaCalculator.counts(n, witr).forEach { (p, c) -> counts[p] = "$c" } },
-                        label = { Text("$y yr") }, modifier = Modifier.padding(end = 6.dp))
+                        label = { Text(L.s(R.string.qada_yr, L.arg(y))) }, modifier = Modifier.padding(end = 6.dp))
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (canCancel) OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel") }
+            if (canCancel) OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text(L.s(R.string.backup_cancel)) }
             Button(
                 onClick = { onSave(QadaPrayer.entries.associateWith { (counts[it]?.toIntOrNull() ?: 0).coerceIn(0, 1_000_000) }, witr) },
                 modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = AccentGreen),
-            ) { Text("Save") }
+            ) { Text(L.s(R.string.nafl_save)) }
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -734,6 +738,6 @@ private fun DebtSetup(
 
 @Composable
 private fun NumField(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
-    OutlinedTextField(value, { onChange(it.filter(Char::isDigit).take(7)) }, modifier, label = { Text(label) }, singleLine = true,
+    OutlinedTextField(value, { onChange(L.ascii(it).filter(Char::isDigit).take(7)) }, modifier, label = { Text(label) }, singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 }

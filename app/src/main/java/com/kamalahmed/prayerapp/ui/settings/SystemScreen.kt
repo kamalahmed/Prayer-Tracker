@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,46 +49,42 @@ fun SystemScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         )
     }
 
-    SubScreen("System", onBack) {
+    SubScreen(L.s(R.string.settings_system), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Text(
-                "These system settings can stop the adhan from playing on time. Anything red needs your attention.",
+                L.s(R.string.system_these_system_settings_can_stop),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
             )
             CardGroup {
-                item("Notifications", status.notificationsAllowed, "Allowed", "Blocked – tap to allow") {
+                item(L.s(R.string.onboarding_notifications), status.notificationsAllowed, L.s(R.string.onboarding_allowed), L.s(R.string.system_blocked_tap_to_allow)) {
                     SystemStatus.open(ctx, SystemStatus.notificationSettings(ctx))
                 }
                 RowDivider()
-                item("Adhan notification channel", !status.adhanChannelBlocked, "Enabled", "Turned off – tap to enable") {
+                item(L.s(R.string.system_adhan_notification_channel), !status.adhanChannelBlocked, L.s(R.string.system_enabled), L.s(R.string.system_turned_off_tap_to_enable)) {
                     SystemStatus.open(ctx, SystemStatus.notificationSettings(ctx))
                 }
                 RowDivider()
-                item("Alarms & reminders (exact alarms)", status.exactAlarmsAllowed, "Allowed – adhan is on time", "Not allowed – adhan may be late") {
+                item(L.s(R.string.system_alarms_reminders_exact_alarms), status.exactAlarmsAllowed, L.s(R.string.system_allowed_adhan_is_on_time), L.s(R.string.system_not_allowed_adhan_may_be)) {
                     SystemStatus.open(ctx, SystemStatus.exactAlarmSettings(ctx))
                 }
                 RowDivider()
-                item("Battery optimisation", status.batteryUnrestricted, "Unrestricted", "Restricted – may delay or kill the adhan") {
+                item(L.s(R.string.system_battery_optimisation), status.batteryUnrestricted, L.s(R.string.system_unrestricted), L.s(R.string.system_restricted_may_delay_or_kill)) {
                     SystemStatus.open(ctx, SystemStatus.batterySettings(ctx))
                 }
                 RowDivider()
                 item(
-                    "Full-screen notifications", status.fullScreenAllowed || s?.fullScreenAlarm != true,
-                    if (status.fullScreenAllowed) "Allowed" else "Not needed (setting off)", "Needed for the lock-screen alarm",
+                    L.s(R.string.system_full_screen_notifications), status.fullScreenAllowed || s?.fullScreenAlarm != true,
+                    if (status.fullScreenAllowed) L.s(R.string.onboarding_allowed) else L.s(R.string.system_not_needed_setting_off), L.s(R.string.system_needed_for_the_lock_screen),
                 ) { SystemStatus.open(ctx, SystemStatus.fullScreenSettings(ctx)) }
                 RowDivider()
-                item("Location", status.locationAllowed || s?.autoLocation != true, if (status.locationAllowed) "Allowed" else "Manual city in use", "Needed for automatic location") {
+                item(L.s(R.string.prayer_settings_location), status.locationAllowed || s?.autoLocation != true, if (status.locationAllowed) L.s(R.string.onboarding_allowed) else L.s(R.string.system_manual_city_in_use), L.s(R.string.system_needed_for_automatic_location)) {
                     SystemStatus.open(ctx, SystemStatus.appDetails(ctx))
                 }
             }
-            SectionHeader("Phone maker tips")
+            SectionHeader(L.s(R.string.system_phone_maker_tips))
             Text(
-                "• Xiaomi / Redmi / POCO: Settings › Apps › Prayer App › Autostart ON, Battery saver: No restrictions.\n" +
-                    "• Samsung: Settings › Battery › Background usage limits – add Prayer App to \"Never sleeping apps\".\n" +
-                    "• Huawei / Honor: Battery › App launch › Prayer App › Manage manually (all on).\n" +
-                    "• OnePlus / Oppo / Realme / Vivo: Battery › allow background activity and auto-launch.\n" +
-                    "• Keep Prayer App out of any \"cleaner\" or task-killer apps.",
+                L.s(R.string.system_xiaomi_redmi_poco_settings_apps),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )

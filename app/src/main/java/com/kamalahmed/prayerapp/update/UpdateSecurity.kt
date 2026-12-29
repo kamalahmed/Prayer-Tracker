@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
@@ -23,7 +26,7 @@ object UpdateSecurity {
     /** A checksum is mandatory: no hash, no install. */
     fun requireSha(expected: String?): String {
         val h = expected?.trim()?.lowercase()
-        if (h == null || !Regex("[0-9a-f]{64}").matches(h)) throw IOException("This release has no valid SHA-256 checksum, so it can't be verified. Not installing.")
+        if (h == null || !Regex("[0-9a-f]{64}").matches(h)) throw IOException(L.s(R.string.update_no_checksum))
         return h
     }
 
@@ -35,11 +38,11 @@ object UpdateSecurity {
         archivePackage: String?, archiveCode: Long, archiveCerts: Set<String>,
         expectedPackage: String, installedCode: Long, installedCerts: Set<String>,
     ): String? = when {
-        archivePackage == null -> "The downloaded file is not a valid APK."
-        archivePackage != expectedPackage -> "The downloaded APK is a different app ($archivePackage). Not installing."
-        archiveCode <= installedCode -> "The downloaded APK is not newer than the installed version (versionCode $archiveCode ≤ $installedCode)."
-        archiveCerts.isEmpty() || installedCerts.isEmpty() -> "Couldn't read the APK signature. Not installing."
-        archiveCerts != installedCerts -> "The update is signed with a different key. Not installing."
+        archivePackage == null -> L.s(R.string.update_security_the_downloaded_file_is_not)
+        archivePackage != expectedPackage -> L.s(R.string.update_security_the_downloaded_apk_is_a, archivePackage.toString())
+        archiveCode <= installedCode -> L.s(R.string.update_security_the_downloaded_apk_is_not, L.arg(archiveCode), L.arg(installedCode))
+        archiveCerts.isEmpty() || installedCerts.isEmpty() -> L.s(R.string.update_security_couldn_t_read_the_apk)
+        archiveCerts != installedCerts -> L.s(R.string.update_security_the_update_is_signed_with)
         else -> null
     }
 

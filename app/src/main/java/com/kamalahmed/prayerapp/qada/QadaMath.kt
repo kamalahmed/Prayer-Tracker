@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.qada
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -38,9 +41,9 @@ data class QadaLine(val prayer: QadaPrayer, val owed: Int, val done: Int) {
 
 data class Span(val years: Int, val months: Int, val days: Int) {
     override fun toString(): String = listOfNotNull(
-        years.takeIf { it > 0 }?.let { "$it ${if (it == 1) "year" else "years"}" },
-        months.takeIf { it > 0 }?.let { "$it ${if (it == 1) "month" else "months"}" },
-        days.takeIf { it > 0 || (years == 0 && months == 0) }?.let { "$it ${if (it == 1) "day" else "days"}" },
+        years.takeIf { it > 0 }?.let { L.p(R.plurals.years, it) },
+        months.takeIf { it > 0 }?.let { L.p(R.plurals.months, it) },
+        days.takeIf { it > 0 || (years == 0 && months == 0) }?.let { L.p(R.plurals.days, it) },
     ).joinToString(" ")
 }
 

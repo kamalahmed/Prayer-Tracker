@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.qada
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.room.Dao
 import androidx.room.Entity
 import androidx.room.Index
@@ -11,8 +14,10 @@ import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 /** Prayers that can be made up. Witr is optional (Hanafi: wajib). */
-enum class QadaPrayer(val displayName: String) {
-    FAJR("Fajr"), DHUHR("Dhuhr"), ASR("Asr"), MAGHRIB("Maghrib"), ISHA("Isha"), WITR("Witr");
+enum class QadaPrayer(private val nameRes: Int) {
+    FAJR(R.string.prayer_fajr), DHUHR(R.string.prayer_dhuhr), ASR(R.string.prayer_asr), MAGHRIB(R.string.prayer_maghrib), ISHA(R.string.prayer_isha), WITR(R.string.prayer_witr);
+    val displayName: String get() = L.s(nameRes)
+    val abbr: String get() = if (this == WITR) L.s(R.string.prayer_abbr_witr) else com.kamalahmed.prayerapp.core.model.Prayer.valueOf(name).abbr
     companion object {
         val fard = listOf(FAJR, DHUHR, ASR, MAGHRIB, ISHA)
         fun of(name: String) = entries.firstOrNull { it.name == name }

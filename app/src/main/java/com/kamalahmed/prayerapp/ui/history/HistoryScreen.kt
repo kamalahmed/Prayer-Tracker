@@ -32,8 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.kamalahmed.prayerapp.core.i18n.pluralStringResource
+import com.kamalahmed.prayerapp.core.i18n.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -314,7 +314,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
     }
 }
 
-@Composable internal fun itemName(i: NaflItem) = if (i.enabled) i.name else stringResource(R.string.hidden_item, i.name)
+@Composable internal fun itemName(i: NaflItem) = if (i.enabled) i.displayName else stringResource(R.string.hidden_item, i.displayName)
 
 @Composable private fun SunnahCard(r: HistoryReport, a: HistoryActions, open: (String) -> Unit) = HCard {
     val t = r.totals; val p = r.previous

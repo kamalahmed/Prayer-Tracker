@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.qibla
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.hardware.Sensor
 import android.hardware.SensorManager
 import com.kamalahmed.prayerapp.core.prayer.CompassHeading
@@ -10,10 +13,11 @@ import kotlin.math.sqrt
  * budget phones (e.g. Galaxy A15, no gyroscope) do not expose, so the Qibla tab claimed "no compass" on phones
  * that do have a magnetometer.
  */
-enum class CompassSource(val label: String) {
-    ROTATION_VECTOR("Rotation vector (gyro + magnetometer)"),
-    GEOMAGNETIC_ROTATION_VECTOR("Geomagnetic rotation vector"),
-    ACCEL_MAGNETOMETER("Accelerometer + magnetometer"),
+enum class CompassSource(private val labelRes: Int) {
+    ROTATION_VECTOR(R.string.qibla_sensor_rotation_vector_gyro_magnetometer),
+    GEOMAGNETIC_ROTATION_VECTOR(R.string.qibla_sensor_geomag),
+    ACCEL_MAGNETOMETER(R.string.qibla_sensor_accel),;
+    val label: String get() = L.s(labelRes)
 }
 
 /** Picks the best available source from the sensor types the device reports. Null = no magnetometer at all. */

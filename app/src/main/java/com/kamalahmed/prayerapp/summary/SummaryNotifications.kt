@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.summary
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import android.app.*
 import android.content.*
@@ -57,25 +59,25 @@ class SummaryNotifier @Inject constructor(@ApplicationContext private val ctx: C
         due.forEach { request ->
             val end=if(request.kind==SummaryKind.DAY) request.anchor else request.anchor.plusDays(6)
             val r=history.report(request.anchor,end,today,passed)
-            val base=ctx.getString(if(request.kind==SummaryKind.DAY) R.string.summary_your_day else R.string.summary_your_week)
-            val title=if(end>=today) ctx.getString(R.string.summary_so_far,base) else base
-            val body=ctx.getString(R.string.summary_body,r.fard.prayed.toString(),r.sunnah.toString(),r.otherPrayers.toString(),r.otherWorship.toString(),r.dhikr.toString(),r.quranPages.toString(),r.quranDays.toString(),r.qada.toString())
+            val base=L.s(if(request.kind==SummaryKind.DAY) R.string.summary_your_day else R.string.summary_your_week)
+            val title=if(end>=today) L.s(R.string.summary_so_far,base) else base
+            val body=L.s(R.string.summary_body,L.arg(r.fard.prayed),L.arg(r.sunnah),L.arg(r.otherPrayers),L.arg(r.otherWorship),L.arg(r.dhikr),L.arg(r.quranPages),L.arg(r.quranDays),L.arg(r.qada))
             val intent=Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(SummaryNav.KIND,request.kind.name).putExtra(SummaryNav.DATE,request.anchor.toString())
             val pending=PendingIntent.getActivity(ctx,NOTIFICATION_BASE+request.kind.ordinal,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val notification=NotificationCompat.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.ic_stat_prayer).setContentTitle(title).setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(pending).addAction(0,ctx.getString(R.string.summary_view),pending)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(pending).addAction(0,L.s(R.string.summary_view),pending)
                 .setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
             // Do not consume a key when permission/channel/delivery fails. Stable IDs make a rare retry non-spammy.
             nm.notify(NOTIFICATION_BASE+request.kind.ordinal,notification)
-            check(prefs.edit().putString(request.kind.name,request.anchor.toString()).commit()) { "Could not record summary delivery" }
+            check(prefs.edit().putString(request.kind.name,request.anchor.toString()).commit()) { L.s(R.string.summary_notifications_could_not_record_summary_d) }
             sent++
         }
         sent
     }
     companion object {
         const val CHANNEL="worship_summary_v1";const val NOTIFICATION_BASE=1800
-        fun createChannel(ctx: Context) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,ctx.getString(R.string.summary_channel),NotificationManager.IMPORTANCE_DEFAULT).apply { description=ctx.getString(R.string.summary_channel_desc);lockscreenVisibility=Notification.VISIBILITY_PRIVATE }) }
+        fun createChannel(ctx: Context) { ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(CHANNEL,L.s(R.string.summary_channel),NotificationManager.IMPORTANCE_DEFAULT).apply { description=L.s(R.string.summary_channel_desc);lockscreenVisibility=Notification.VISIBILITY_PRIVATE }) }
     }
 }
 

@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,7 +54,7 @@ fun SettingsScreen(vm: SettingsViewModel, open: (SettingsDest) -> Unit, availabl
     val s by vm.settings.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val st = s ?: return
-    SettingsContent(st, status.hasProblem(st.fullScreenAlarm), open, available, selected, banner)
+    SettingsContent(st, status.hasProblem(st.fullScreenAlarm), open, available, selected, banner, onLanguage = { vm.setLanguage(it) })
 }
 
 /** Stateless settings list (testable without a ViewModel). [selected] is highlighted in list-detail mode. */
@@ -59,31 +62,33 @@ fun SettingsScreen(vm: SettingsViewModel, open: (SettingsDest) -> Unit, availabl
 fun SettingsContent(
     st: com.kamalahmed.prayerapp.data.settings.AppSettings, systemProblem: Boolean, open: (SettingsDest) -> Unit,
     available: Set<SettingsDest>, selected: SettingsDest? = null, banner: @Composable () -> Unit = {},
+    onLanguage: (com.kamalahmed.prayerapp.core.i18n.AppLanguage) -> Unit = {},
 ) {
     fun go(d: SettingsDest): (() -> Unit)? = if (d in available) ({ open(d) }) else null
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Settings", fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
+        Text(L.s(R.string.nav_settings), fontSize = 30.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
         banner()
-        SectionHeader("Notification")
+        SectionHeader(L.s(R.string.settings_notification))
         CardGroup {
-            ListRow("Prayer alerts & adhan", subtitle = "Per-prayer mode, full-screen, snooze, reminders", onClick = go(SettingsDest.NOTIFICATIONS), selected = selected == SettingsDest.NOTIFICATIONS)
+            ListRow(L.s(R.string.settings_prayer_alerts_adhan), subtitle = L.s(R.string.settings_per_prayer_mode_full_screen), onClick = go(SettingsDest.NOTIFICATIONS), selected = selected == SettingsDest.NOTIFICATIONS)
             RowDivider()
-            ListRow("Adhan sound", subtitle = st.soundName, onClick = go(SettingsDest.SOUND), selected = selected == SettingsDest.SOUND)
+            ListRow(L.s(R.string.notification_adhan_sound), subtitle = com.kamalahmed.prayerapp.alarm.Sounds.displayName(st.soundName), onClick = go(SettingsDest.SOUND), selected = selected == SettingsDest.SOUND)
         }
-        SectionHeader("Prayer")
+        SectionHeader(L.s(R.string.alarm_activity_prayer))
         CardGroup {
-            ListRow("Calculation", subtitle = CalculationMethod.fromId(st.calcMethod).label, onClick = go(SettingsDest.CALCULATION), selected = selected == SettingsDest.CALCULATION)
+            ListRow(L.s(R.string.prayer_settings_calculation), subtitle = CalculationMethod.fromId(st.calcMethod).label, onClick = go(SettingsDest.CALCULATION), selected = selected == SettingsDest.CALCULATION)
             RowDivider()
-            ListRow("Location", subtitle = st.cityName + if (st.autoLocation) " (auto)" else "", onClick = go(SettingsDest.LOCATION), selected = selected == SettingsDest.LOCATION)
+            ListRow(L.s(R.string.prayer_settings_location), subtitle = com.kamalahmed.prayerapp.core.i18n.cityLabel(st.cityName).let { if (st.autoLocation) L.s(R.string.settings_city_auto, it) else it }, onClick = go(SettingsDest.LOCATION), selected = selected == SettingsDest.LOCATION)
             RowDivider()
-            ListRow("Time", subtitle = "24-hour, hijri, abbreviations, count-up", onClick = go(SettingsDest.TIME), selected = selected == SettingsDest.TIME)
+            ListRow(L.s(R.string.prayer_settings_time), subtitle = L.s(R.string.settings_24_hour_hijri_abbreviations_count), onClick = go(SettingsDest.TIME), selected = selected == SettingsDest.TIME)
             RowDivider()
-            ListRow("Iqama", subtitle = if (st.iqamaEnabled) "On" else "Off", onClick = go(SettingsDest.IQAMA), selected = selected == SettingsDest.IQAMA)
+            ListRow(L.s(R.string.settings_iqama), subtitle = if (st.iqamaEnabled) L.s(R.string.widget_on) else L.s(R.string.mode_off), onClick = go(SettingsDest.IQAMA), selected = selected == SettingsDest.IQAMA)
         }
-        SectionHeader("Device")
+        LanguageSetting(com.kamalahmed.prayerapp.core.i18n.AppLanguage.fromKey(st.language), onLanguage)
+        SectionHeader(L.s(R.string.settings_device))
         CardGroup {
-            ListRow("System", onClick = go(SettingsDest.SYSTEM), selected = selected == SettingsDest.SYSTEM) {
+            ListRow(L.s(R.string.settings_system), onClick = go(SettingsDest.SYSTEM), selected = selected == SettingsDest.SYSTEM) {
                 if (systemProblem) {
                     Box(Modifier.size(22.dp).background(Danger, CircleShape), contentAlignment = Alignment.Center) {
                         Text("!", color = Color.White, fontWeight = FontWeight.Bold)
@@ -91,17 +96,17 @@ fun SettingsContent(
                 }
             }
             RowDivider()
-            ListRow("Backup & restore", subtitle = "Export, import and automatic snapshots", onClick = go(SettingsDest.BACKUP), selected = selected == SettingsDest.BACKUP)
+            ListRow(L.s(R.string.backup_backup_restore), subtitle = L.s(R.string.settings_export_import_and_automatic_snapshots), onClick = go(SettingsDest.BACKUP), selected = selected == SettingsDest.BACKUP)
             RowDivider()
-            ListRow("App", subtitle = "About, updates, onboarding, reset", onClick = go(SettingsDest.APP), selected = selected == SettingsDest.APP)
+            ListRow(L.s(R.string.prayer_settings_app), subtitle = L.s(R.string.settings_about_updates_onboarding_reset), onClick = go(SettingsDest.APP), selected = selected == SettingsDest.APP)
         }
-        SectionHeader("Widgets")
+        SectionHeader(L.s(R.string.settings_widgets))
         CardGroup {
-            ListRow("Widget studio", subtitle = "Themes, transparency, sizes, spacing", onClick = go(SettingsDest.WIDGETS), selected = selected == SettingsDest.WIDGETS)
+            ListRow(L.s(R.string.settings_widget_studio), subtitle = L.s(R.string.settings_themes_transparency_sizes_spacing), onClick = go(SettingsDest.WIDGETS), selected = selected == SettingsDest.WIDGETS)
         }
         Spacer(Modifier.height(24.dp))
         Text(
-            "Prayer App ${com.kamalahmed.prayerapp.BuildConfig.VERSION_NAME}",
+            L.s(R.string.settings_prayer_app, com.kamalahmed.prayerapp.BuildConfig.VERSION_NAME.toString()),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 24.dp),
         )

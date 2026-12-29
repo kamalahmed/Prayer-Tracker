@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -53,17 +57,17 @@ fun CitySearch(selectedLabel: String?, onPick: (City) -> Unit, limit: Int = 30) 
     OutlinedTextField(
         value = query, onValueChange = { query = it }, singleLine = true,
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-        label = { Text("Search cities worldwide") },
-        supportingText = { Text("e.g. Sylhet, or \"Springfield, US\"") },
+        label = { Text(L.s(R.string.city_search_search_cities_worldwide)) },
+        supportingText = { Text(L.s(R.string.city_search_e_g_sylhet_or_springfield)) },
         modifier = Modifier.fillMaxWidth().padding(12.dp),
     )
     val list = results
     when {
         list == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(16.dp))
-        failed -> Text("City list unavailable. Use Automatic location or enter coordinates below.",
+        failed -> Text(L.s(R.string.city_search_city_list_unavailable_use_automatic),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
             modifier = Modifier.padding(16.dp))
-        list.isEmpty() -> Text("No city found. Try another spelling or enter coordinates below.",
+        list.isEmpty() -> Text(L.s(R.string.city_search_no_city_found_try_another),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(16.dp))
         else -> list.forEachIndexed { i, c ->
@@ -73,7 +77,7 @@ fun CitySearch(selectedLabel: String?, onPick: (City) -> Unit, limit: Int = 30) 
                 subtitle = c.display.removePrefix(c.name).removePrefix(", ") + " · ${c.tz}",
                 onClick = { onPick(c) }, showChevron = false,
             ) {
-                if (selectedLabel == c.label) Icon(Icons.Filled.CheckCircle, contentDescription = "Selected", tint = AccentGreen)
+                if (selectedLabel == c.label) Icon(Icons.Filled.CheckCircle, contentDescription = L.s(R.string.city_search_selected), tint = AccentGreen)
             }
         }
     }
@@ -84,18 +88,18 @@ fun CitySearch(selectedLabel: String?, onPick: (City) -> Unit, limit: Int = 30) 
 fun ManualCoordinates(onApply: (Double, Double) -> Unit) {
     var lat by rememberSaveable { mutableStateOf("") }
     var lng by rememberSaveable { mutableStateOf("") }
-    val la = lat.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
-    val lo = lng.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
+    val la = L.ascii(lat).trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in -90.0..90.0 }
+    val lo = L.ascii(lng).trim().replace(',', '.').toDoubleOrNull()?.takeIf { it in -180.0..180.0 }
     Column(Modifier.padding(12.dp)) {
         Row {
-            OutlinedTextField(lat, { lat = it }, label = { Text("Latitude") }, singleLine = true,
+            OutlinedTextField(lat, { lat = it }, label = { Text(L.s(R.string.city_search_latitude)) }, singleLine = true,
                 isError = lat.isNotBlank() && la == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).padding(end = 6.dp))
-            OutlinedTextField(lng, { lng = it }, label = { Text("Longitude") }, singleLine = true,
+            OutlinedTextField(lng, { lng = it }, label = { Text(L.s(R.string.city_search_longitude)) }, singleLine = true,
                 isError = lng.isNotBlank() && lo == null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f).padding(start = 6.dp))
         }
         Button(onClick = { if (la != null && lo != null) onApply(la, lo) }, enabled = la != null && lo != null,
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text("Use these coordinates") }
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) { Text(L.s(R.string.city_search_use_these_coordinates)) }
     }
 }

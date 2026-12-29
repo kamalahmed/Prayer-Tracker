@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.core.safety
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.os.Build
@@ -81,7 +84,7 @@ object CrashLog {
 fun safeHandler(tag: String) = CoroutineExceptionHandler { _, e ->
     if (e !is CancellationException) {
         CrashLog.nonFatal(tag, "Uncaught coroutine error", e)
-        AppErrors.report("Something went wrong (${e.javaClass.simpleName}). Details are in Settings > App > Diagnostics.")
+        AppErrors.report(L.s(R.string.error_generic, e.javaClass.simpleName))
     }
 }
 
@@ -116,5 +119,15 @@ fun <T> kotlinx.coroutines.flow.Flow<T>.reportErrors(tag: String, userMessage: S
         try { emitAll(this@reportErrors) } catch (e: CancellationException) { throw e } catch (e: Exception) {
             CrashLog.nonFatal(tag, userMessage, e)
             AppErrors.report(userMessage)
+        }
+    }
+
+/** Same as [reportErrors], resolving the message in the language active when the error happens. */
+fun <T> kotlinx.coroutines.flow.Flow<T>.reportErrors(tag: String, @androidx.annotation.StringRes userMessage: Int): kotlinx.coroutines.flow.Flow<T> =
+    kotlinx.coroutines.flow.flow {
+        try { emitAll(this@reportErrors) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            val message = L.s(userMessage)
+            CrashLog.nonFatal(tag, message, e)
+            AppErrors.report(message)
         }
     }

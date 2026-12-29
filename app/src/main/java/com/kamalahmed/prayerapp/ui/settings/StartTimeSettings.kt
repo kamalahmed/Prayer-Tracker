@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.TimePickerDialog
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -26,10 +29,10 @@ import java.time.ZonedDateTime
 /** Pure helpers for the start-time editor (unit-tested). */
 object StartTimeText {
     fun offset(min: Int): String {
-        if (min == 0) return "0 min"
+        if (min == 0) return L.s(R.string.start_time_0_min)
         val sign = if (min > 0) "+" else "−"
         val a = kotlin.math.abs(min)
-        return if (a < 60) "$sign$a min" else "$sign$a min (${a / 60} h ${a % 60} min)"
+        return if (a < 60) L.s(R.string.start_time_min, L.arg(sign), L.arg(a)) else L.s(R.string.start_time_min_h_min, L.arg(sign), L.arg(a), L.arg(a / 60), L.arg(a % 60))
     }
 
     /** Offset that moves [calcMinute] to the masjid clock time [pickedMinute], taking the shorter way round midnight. */
@@ -42,11 +45,11 @@ object StartTimeText {
 
     fun summary(offset: Int, fixed: Int?, calculated: String?, final: String?, limited: Boolean): String {
         val base = when {
-            fixed != null -> "Fixed ${final ?: ""} · calculated ${calculated ?: "—"}"
-            offset != 0 -> "Calculated ${calculated ?: "—"} ${offset(offset)} → ${final ?: "—"}"
-            else -> "Calculated ${calculated ?: "—"}"
+            fixed != null -> L.s(R.string.start_time_fixed_calculated, L.arg(final ?: ""), L.arg(calculated ?: "—"))
+            offset != 0 -> L.s(R.string.start_time_calculated_2, L.arg(calculated ?: "—"), L.arg(offset(offset)), L.arg(final ?: "—"))
+            else -> L.s(R.string.start_time_calculated, L.arg(calculated ?: "—"))
         }
-        return if (limited) "$base · limited to keep prayer order" else base
+        return if (limited) L.s(R.string.start_time_limited_to_keep_prayer_order, L.arg(base)) else base
     }
 }
 
@@ -60,11 +63,10 @@ fun StartTimeAdjustments(s: AppSettings, update: ((AppSettings) -> AppSettings) 
     }
     val adjusted: PrayerDay? = remember(s) { runCatching { PrayerSchedule(s.toCalcParams()).day(today) }.getOrNull() }
     var editing by remember { mutableStateOf<Prayer?>(null) }
-    SectionHeader("Prayer start time (adhan)")
+    SectionHeader(L.s(R.string.start_time_prayer_start_time_adhan))
     CardGroup {
         Text(
-            "These change when each prayer STARTS. The adhan alarm, notifications, widgets, Today and tracking all use the adjusted time. " +
-                "To keep the real start time and add the masjid's congregation time instead, use Settings › Iqamah.",
+            L.s(R.string.start_time_these_change_when_each_prayer),
             Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall,
         )
         Prayer.entries.forEachIndexed { i, p ->
@@ -102,40 +104,40 @@ private fun StartTimeDialog(p: Prayer, s: AppSettings, calculated: ZonedDateTime
     fun label(minute: Int) = TimeFormat.time(java.time.LocalTime.of(minute / 60, minute % 60), s.use24h)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("${p.displayName} start time") },
+        title = { Text(L.s(R.string.start_time_start_time, L.arg(p.displayName))) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Calculated today: ${calculated?.let { TimeFormat.time(it, s.use24h) } ?: "—"}", style = MaterialTheme.typography.bodyMedium)
-                ModeRow("Calculated time + offset", !fixedMode) { fixedMode = false }
-                if (p.isPrayer) ModeRow("Fixed clock time every day", fixedMode) { fixedMode = true }
+                Text(L.s(R.string.start_time_calculated_today, L.arg(calculated?.let { TimeFormat.time(it, s.use24h) } ?: "—")), style = MaterialTheme.typography.bodyMedium)
+                ModeRow(L.s(R.string.start_time_calculated_time_offset), !fixedMode) { fixedMode = false }
+                if (p.isPrayer) ModeRow(L.s(R.string.start_time_fixed_clock_time_every_day), fixedMode) { fixedMode = true }
                 if (!fixedMode) {
                     Text(StartTimeText.offset(offset), style = MaterialTheme.typography.titleMedium)
                     listOf(listOf(-60, -15, -1), listOf(1, 15, 60)).forEach { row ->
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             row.forEach { d ->
                                 OutlinedButton(onClick = { setOffset(offset + d) }, Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) {
-                                    Text(if (d > 0) "+$d" else "−${-d}")
+                                    Text(if (d > 0) L.digits("+$d") else L.digits("−${-d}"))
                                 }
                             }
                         }
                     }
-                    Text("Allowed: −360 to +360 min (6 hours either way).", style = MaterialTheme.typography.bodySmall)
+                    Text(L.s(R.string.start_time_allowed_360_to_360_min), style = MaterialTheme.typography.bodySmall)
                     if (calculated != null) TextButton(onClick = {
                         pick(minuteOf(calculated.plusMinutes(offset.toLong()))) { m -> setOffset(StartTimeText.offsetFor(minuteOf(calculated), m)) }
-                    }) { Text("Set from the masjid's clock time…") }
-                    Text("New start today: ${calculated?.plusMinutes(offset.toLong())?.let { TimeFormat.time(it, s.use24h) } ?: "—"}", style = MaterialTheme.typography.bodySmall)
+                    }) { Text(L.s(R.string.start_time_set_from_the_masjid_s)) }
+                    Text(L.s(R.string.start_time_new_start_today, L.arg(calculated?.plusMinutes(offset.toLong())?.let { TimeFormat.time(it, s.use24h) } ?: "—")), style = MaterialTheme.typography.bodySmall)
                 } else {
-                    OutlinedButton(onClick = { pick(fixed) { fixed = it } }) { Text("Starts at ${label(fixed)}") }
-                    if (p == Prayer.ISHA) Text("Isha before 12:00 PM counts as after midnight (the same night).", style = MaterialTheme.typography.bodySmall)
+                    OutlinedButton(onClick = { pick(fixed) { fixed = it } }) { Text(L.s(R.string.start_time_starts_at, L.arg(label(fixed)))) }
+                    if (p == Prayer.ISHA) Text(L.s(R.string.start_time_isha_before_12_00_pm), style = MaterialTheme.typography.bodySmall)
                 }
-                Text("Times are kept in order (each prayer after the previous one, Isha before the next Fajr).", style = MaterialTheme.typography.bodySmall)
+                Text(L.s(R.string.start_time_times_are_kept_in_order), style = MaterialTheme.typography.bodySmall)
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(if (fixedMode) s.adjustment(p) else offset, if (fixedMode) fixed else null) }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(if (fixedMode) s.adjustment(p) else offset, if (fixedMode) fixed else null) }) { Text(L.s(R.string.nafl_save)) } },
         dismissButton = {
             Row {
-                TextButton(onClick = { onSave(0, null) }) { Text("Reset") }
-                TextButton(onClick = onDismiss) { Text("Cancel") }
+                TextButton(onClick = { onSave(0, null) }) { Text(L.s(R.string.qada_reset_2)) }
+                TextButton(onClick = onDismiss) { Text(L.s(R.string.backup_cancel)) }
             }
         },
     )

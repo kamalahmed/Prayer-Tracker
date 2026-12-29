@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.streaks
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kamalahmed.prayerapp.core.model.Prayer
@@ -37,7 +40,7 @@ class StreaksViewModel @Inject constructor(
         val today = now.toLocalDate()
         val passed = sched.passedToday(now)
         StreaksUi(today, data[today].orEmpty(), passed, StreakCalculator.compute(data, today, passed))
-    }.reportErrors("StreaksViewModel", "Could not load your prayer tracker").stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }.reportErrors("StreaksViewModel", R.string.streaks_could_not_load_your_prayer).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun toggle(p: Prayer) = viewModelScope.launch(com.kamalahmed.prayerapp.core.safety.safeHandler("StreaksViewModel")) { tracker.togglePrayed(state.value?.today ?: LocalDate.now(), p) }
     fun cycle(date: LocalDate, p: Prayer) = viewModelScope.launch(com.kamalahmed.prayerapp.core.safety.safeHandler("StreaksViewModel")) { tracker.cycle(date, p) }

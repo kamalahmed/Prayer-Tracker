@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.tracker
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import com.kamalahmed.prayerapp.core.model.Prayer
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -7,7 +10,9 @@ import java.time.format.TextStyle
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
-enum class StatsPeriod(val label: String) { WEEK("Week"), MONTH("Month"), YEAR("Year") }
+enum class StatsPeriod(private val labelRes: Int) { WEEK(R.string.range_week), MONTH(R.string.range_month), YEAR(R.string.range_year);
+    val label: String get() = L.s(labelRes)
+}
 
 /** Counts for any span. `missed` = explicitly missed + elapsed-but-unmarked; `due` = elapsed prayers. */
 data class Counts(val onTime: Int = 0, val late: Int = 0, val missed: Int = 0, val due: Int = 0) {
@@ -111,7 +116,7 @@ object Stats {
         return runs.reversed()
     }
 
-    fun report(data: TrackerData, period: StatsPeriod, anchor: LocalDate, today: LocalDate, passedToday: List<Prayer>, locale: Locale = Locale.getDefault()): PeriodReport {
+    fun report(data: TrackerData, period: StatsPeriod, anchor: LocalDate, today: LocalDate, passedToday: List<Prayer>, locale: Locale = L.locale): PeriodReport {
         val first = firstDay(data, today)
         val (start, end) = range(period, anchor)
         val (pStart, pEnd) = range(period, shift(period, anchor, -1))
@@ -119,7 +124,7 @@ object Stats {
         val previous = counts(data, pStart, pEnd, today, passedToday, first)
         val buckets = when (period) {
             StatsPeriod.WEEK, StatsPeriod.MONTH -> generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(end) }.map { d ->
-                val label = if (period == StatsPeriod.WEEK) d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) else "${d.dayOfMonth}"
+                val label = if (period == StatsPeriod.WEEK) d.dayOfWeek.getDisplayName(TextStyle.SHORT, locale) else L.n(d.dayOfMonth)
                 Bucket(label, d, d, dayCounts(data, d, today, passedToday, first), tracked = !d.isBefore(first) && !d.isAfter(today))
             }.toList()
             StatsPeriod.YEAR -> (0 until 12).map { i ->
@@ -138,30 +143,30 @@ object Stats {
             insights(period, totals, previous, perPrayer), isEmpty, first)
     }
 
-    fun title(period: StatsPeriod, start: LocalDate, end: LocalDate, locale: Locale): String = when (period) {
+    fun title(period: StatsPeriod, start: LocalDate, end: LocalDate, locale: Locale): String = L.digits(when (period) {
         StatsPeriod.WEEK -> "${start.dayOfMonth} ${start.month.getDisplayName(TextStyle.SHORT, locale)} – ${end.dayOfMonth} ${end.month.getDisplayName(TextStyle.SHORT, locale)} ${end.year}"
         StatsPeriod.MONTH -> "${start.month.getDisplayName(TextStyle.FULL, locale)} ${start.year}"
         StatsPeriod.YEAR -> "${start.year}"
-    }
+    })
 
     fun insights(period: StatsPeriod, totals: Counts, previous: Counts, perPrayer: List<PrayerRank>): List<String> {
         if (totals.due == 0) return emptyList()
         val name = period.label.lowercase()
         val out = ArrayList<String>()
         val worst = perPrayer.firstOrNull() ?: return emptyList()
-        if (worst.counts.missed > 0) out += "You miss ${worst.prayer.displayName} most often (${worst.counts.missed} times this $name)."
-        else out += "No missed prayers this $name. MashaAllah!"
+        if (worst.counts.missed > 0) out += L.s(R.string.stats_you_miss_most_often_times, L.arg(worst.prayer.displayName), L.arg(worst.counts.missed), name.toString())
+        else out += L.s(R.string.stats_no_missed_prayers_this_mashaallah, name.toString())
         val bestOnTime = perPrayer.filter { it.counts.prayed > 0 }.maxByOrNull { it.counts.onTimePct }
-        if (bestOnTime != null) out += "${bestOnTime.prayer.displayName} is your most punctual prayer (${bestOnTime.counts.onTimePct}% on time)."
+        if (bestOnTime != null) out += L.s(R.string.stats_is_your_most_punctual_prayer, L.arg(bestOnTime.prayer.displayName), L.arg(bestOnTime.counts.onTimePct))
         if (previous.due > 0) {
             val t = totals.completionPct - previous.completionPct
             out += when {
-                t > 0 -> "Up $t points from last $name. Keep going!"
-                t < 0 -> "Down ${-t} points from last $name."
-                else -> "Same completion as last $name."
+                t > 0 -> L.s(R.string.stats_up_points_from_last_keep, L.arg(t), name.toString())
+                t < 0 -> L.s(R.string.stats_down_points_from_last, L.arg(-t), name.toString())
+                else -> L.s(R.string.stats_same_completion_as_last, name.toString())
             }
         }
-        if (totals.late > 0 && totals.prayed > 0 && totals.onTimePct < 70) out += "${totals.late} prayers were late. Try setting adhan reminders."
+        if (totals.late > 0 && totals.prayed > 0 && totals.onTimePct < 70) out += L.s(R.string.stats_prayers_were_late_try_setting, L.arg(totals.late))
         return out
     }
 }

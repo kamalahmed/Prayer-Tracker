@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.backup
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.*
@@ -13,7 +16,7 @@ class LocalBackupWorker @AssistedInject constructor(@Assisted context: Context,@
         backups.dailySnapshot(); Result.success()
     } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) {
         com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal("LocalBackup","Snapshot failed",e)
-        applicationContext.getSharedPreferences("backup_metadata",Context.MODE_PRIVATE).edit().putString("last_error",e.message ?: "Backup failed").apply()
+        applicationContext.getSharedPreferences("backup_metadata",Context.MODE_PRIVATE).edit().putString("last_error",e.message ?: L.s(R.string.local_backup_worker_backup_failed)).apply()
         Result.retry()
     }
     companion object {

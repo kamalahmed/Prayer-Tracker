@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.times
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kamalahmed.prayerapp.core.hijri.HijriCalendar
@@ -29,10 +32,10 @@ data class TimesUiState(
     val settings: AppSettings,
     val date: LocalDate,
     val day: PrayerDay,
-    val hijri: String,
+    val hijriDate: com.kamalahmed.prayerapp.core.hijri.HijriDate,
     val schedule: PrayerSchedule,
     val holidays: List<HolidayOccurrence>,
-)
+) { val hijri: String get() = hijriDate.format() }
 
 @HiltViewModel
 class TimesViewModel @Inject constructor(
@@ -46,8 +49,8 @@ class TimesViewModel @Inject constructor(
     val state: StateFlow<TimesUiState?> = combine(settingsRepo.settings, prayerRepo.schedule, selected) { s, sched, sel ->
         val date = sel ?: LocalDate.now(s.zoneOrDefault())
         val h = HijriCalendar.of(date, s.hijriAdjust)
-        TimesUiState(s, date, sched.day(date), h.format(), sched, IslamicHolidays.upcoming(LocalDate.now(), s.hijriAdjust, 12))
-    }.reportErrors("TimesViewModel", "Could not calculate the timetable").stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        TimesUiState(s, date, sched.day(date), h, sched, IslamicHolidays.upcoming(LocalDate.now(), s.hijriAdjust, 12))
+    }.reportErrors("TimesViewModel", R.string.times_could_not_calculate_the_timetable).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun shiftDay(delta: Long) {
         val cur = state.value?.date ?: LocalDate.now()

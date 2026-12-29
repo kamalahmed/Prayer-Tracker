@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.data.settings.AppSettings
 import java.time.DayOfWeek
@@ -11,7 +14,7 @@ object Iqamah {
     fun lead(s: AppSettings, p: Prayer, adhan: ZonedDateTime) = (if (friday(s,p,adhan)) s.jumuahBefore else s.iqamaBefore[p] ?: 0).coerceIn(0,180)
     /** True = full alarm (ALARM stream, app-played sound); false = quiet notification on the notification stream. */
     fun alarm(s: AppSettings, p: Prayer, adhan: ZonedDateTime) = if (friday(s,p,adhan)) !s.jumuahQuiet else p !in s.iqamaQuiet
-    fun label(s: AppSettings, p: Prayer, adhan: ZonedDateTime) = if (friday(s,p,adhan)) "Jumu'ah" else p.displayName
+    fun label(s: AppSettings, p: Prayer, adhan: ZonedDateTime) = if (friday(s,p,adhan)) L.s(R.string.prayer_jumuah) else p.displayName
     fun time(s: AppSettings, p: Prayer, adhan: ZonedDateTime): ZonedDateTime? {
         if (!p.isPrayer) return null
         if (friday(s,p,adhan) && !s.jumuahFixed) return adhan.plusMinutes(s.jumuahOffset.coerceIn(0,180).toLong())

@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.qada
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -67,7 +70,7 @@ class QadaViewModel @Inject constructor(
             p.config, QadaStats.report(p.debt, p.totals, p.days, p.config, today), QadaHistory.build(p.days, b, today),
             b[today].orEmpty(), today, a != null || p.days.values.any { it > 0 }, h,
         )
-    }.flowOn(Dispatchers.Default).reportErrors("QadaViewModel", "Could not load your qada tracker")
+    }.flowOn(Dispatchers.Default).reportErrors("QadaViewModel", R.string.qada_could_not_load_your_qada)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     private data class Parts(val debt: List<com.kamalahmed.prayerapp.qada.QadaDebt>, val totals: Map<QadaPrayer, Int>, val days: Map<LocalDate, Int>, val config: QadaConfig)
@@ -78,16 +81,16 @@ class QadaViewModel @Inject constructor(
 
     fun log(p: QadaPrayer, n: Int) = io {
         val count = n.coerceIn(1, QadaRepository.MAX_BATCH)
-        lastAction.value = QadaAction(listOf(repo.log(p, count)), "${p.displayName} +$count")
+        lastAction.value = QadaAction(listOf(repo.log(p, count)), L.digits("${p.displayName} +$count"))
     }
     /** One of each fard prayer: a full day made up (one Undo removes all five). */
-    fun logDay() = io { lastAction.value = QadaAction(repo.logAll(QadaPrayer.fard.map { it to 1 }), "Full day") }
+    fun logDay() = io { lastAction.value = QadaAction(repo.logAll(QadaPrayer.fard.map { it to 1 }), L.s(R.string.qada_full_day)) }
     /** Undo the latest action (snackbar / "Undo last"); falls back to the newest entry after a restart. */
     fun undo() = io {
         val a = lastAction.value
         lastAction.value = null
         val removed = if (a != null) repo.deleteIds(a.ids) > 0 else repo.undoLast()
-        if (!removed) AppErrors.report("Nothing to undo")
+        if (!removed) AppErrors.report(L.s(R.string.qada_nothing_to_undo))
     }
     fun setDayCount(date: LocalDate, p: QadaPrayer, target: Int) = io {
         repo.setDayCount(date, p, target.coerceAtLeast(0))

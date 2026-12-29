@@ -2,4 +2,4 @@
 <ImageView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:src="@drawable/widget_preview_tasbih" android:scaleType="fitCenter"
-    android:contentDescription="Istighfar counter, 33 of 100, progress ring" />
+    android:contentDescription="@string/widget_preview_tasbih_desc" />

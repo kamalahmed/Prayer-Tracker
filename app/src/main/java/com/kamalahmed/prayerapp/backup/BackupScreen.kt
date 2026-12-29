@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.backup
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -33,7 +37,7 @@ fun BackupScreen(vm: BackupViewModel,onBack: () -> Unit) {
     val snackbar=remember { SnackbarHostState() }
     val ctx=androidx.compose.ui.platform.LocalContext.current
     LaunchedEffect(ui.message) { ui.message?.let { snackbar.showSnackbar(it,withDismissAction=true) } }
-    fun date(at: Long)=if(at==0L) "Not yet recorded" else DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a z").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at))
+    fun date(at: Long)=if(at==0L) L.s(R.string.backup_not_yet_recorded) else if (L.isBangla) { val z = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()); L.date(z, "d MMM yyyy") + ", " + com.kamalahmed.prayerapp.core.model.TimeFormat.time(z, false) + " " + L.date(z, "z") } else DateTimeFormatter.ofPattern("d MMM yyyy, h:mm a z").withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(at))
     fun backupSettings() {
         com.kamalahmed.prayerapp.core.safety.guard("Backup","device backup settings") {
             val candidates=listOf(android.content.Intent("android.settings.BACKUP_SETTINGS"),android.content.Intent(android.provider.Settings.ACTION_PRIVACY_SETTINGS),android.content.Intent(android.provider.Settings.ACTION_SETTINGS))
@@ -41,73 +45,73 @@ fun BackupScreen(vm: BackupViewModel,onBack: () -> Unit) {
             ctx.startActivity(intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
         }
     }
-    Scaffold(snackbarHost={ SnackbarHost(snackbar) },topBar={ TopAppBar(title={ Text("Backup & restore") },navigationIcon={ TextButton(onClick=onBack) { Text("Back") } }) }) { padding ->
+    Scaffold(snackbarHost={ SnackbarHost(snackbar) },topBar={ TopAppBar(title={ Text(L.s(R.string.backup_backup_restore)) },navigationIcon={ TextButton(onClick=onBack) { Text(L.s(R.string.backup_back)) } }) }) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(14.dp)) {
-            Text("Know what is saved. Know where.",style=MaterialTheme.typography.titleLarge)
-            Text("Your prayer logs, Qada, Nafl, counters and all app/widget settings are included. Streaks are recalculated from the logs.",style=MaterialTheme.typography.bodySmall)
+            Text(L.s(R.string.backup_know_what_is_saved_know),style=MaterialTheme.typography.titleLarge)
+            Text(L.s(R.string.backup_your_prayer_logs_qada_nafl),style=MaterialTheme.typography.bodySmall)
             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("On this phone",style=MaterialTheme.typography.titleMedium)
-                Text(if(ui.status.localAt>0) "Saved · ${date(ui.status.localAt)}" else "No local snapshot recorded yet",color=MaterialTheme.colorScheme.primary)
+                Text(L.s(R.string.backup_on_this_phone),style=MaterialTheme.typography.titleMedium)
+                Text(if(ui.status.localAt>0) L.s(R.string.backup_saved, L.arg(date(ui.status.localAt))) else L.s(R.string.backup_no_local_snapshot_recorded_yet),color=MaterialTheme.colorScheme.primary)
                 ui.status.localName?.let { Text(it,style=MaterialTheme.typography.bodySmall) }
-                Text("7 daily snapshots plus recovery points before imports and database upgrades. Phone copies are removed on uninstall.",style=MaterialTheme.typography.bodySmall)
+                Text(L.s(R.string.backup_7_daily_snapshots_plus_recovery),style=MaterialTheme.typography.bodySmall)
                 HorizontalDivider()
-                Text("Your chosen folder",style=MaterialTheme.typography.titleMedium)
-                Text(ui.folder?.let(::backupFolderLabel) ?: "Not configured",style=MaterialTheme.typography.bodyMedium)
-                Text(if(ui.status.folderAt>0) "Last verified copy · ${date(ui.status.folderAt)}" else "No verified folder copy recorded",color=if(ui.status.folderError!=null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
-                ui.status.folderError?.let { Text("Copy failed: $it. Phone snapshots are kept. Re-select the folder to renew access.",color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
-                Text("Folder copies survive uninstall. Grant access again after reinstalling.",style=MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick={ try { tree.launch(null) } catch(e: Exception) { vm.pickerError(e) } },enabled=!ui.busy) { Text("Choose automatic export folder") }
-                if(ui.folder!=null) TextButton(onClick={ vm.chooseFolder(null) },enabled=!ui.busy) { Text("Disable folder auto-export") }
+                Text(L.s(R.string.backup_your_chosen_folder),style=MaterialTheme.typography.titleMedium)
+                Text(ui.folder?.let(::backupFolderLabel) ?: L.s(R.string.backup_not_configured),style=MaterialTheme.typography.bodyMedium)
+                Text(if(ui.status.folderAt>0) L.s(R.string.backup_last_verified_copy, L.arg(date(ui.status.folderAt))) else L.s(R.string.backup_no_verified_folder_copy_recorded),color=if(ui.status.folderError!=null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,style=MaterialTheme.typography.bodySmall)
+                ui.status.folderError?.let { Text(L.s(R.string.backup_copy_failed_phone_snapshots_are, L.arg(it)),color=MaterialTheme.colorScheme.error,style=MaterialTheme.typography.bodySmall) }
+                Text(L.s(R.string.backup_folder_copies_survive_uninstall_grant),style=MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick={ try { tree.launch(null) } catch(e: Exception) { vm.pickerError(e) } },enabled=!ui.busy) { Text(L.s(R.string.backup_choose_automatic_export_folder)) }
+                if(ui.folder!=null) TextButton(onClick={ vm.chooseFolder(null) },enabled=!ui.busy) { Text(L.s(R.string.backup_disable_folder_auto_export)) }
             } }
-            Button(onClick=vm::snapshotNow,enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text(if(ui.busy) ui.operation ?: "Working…" else "Take snapshot now") }
-            Text(if(ui.folder==null) "Saves a verified copy on this phone" else "Saves on this phone + your chosen folder",style=MaterialTheme.typography.bodySmall)
+            Button(onClick=vm::snapshotNow,enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text(if(ui.busy) ui.operation ?: L.s(R.string.backup_working) else L.s(R.string.backup_take_snapshot_now)) }
+            Text(if(ui.folder==null) L.s(R.string.backup_saves_a_verified_copy_on) else L.s(R.string.backup_saves_on_this_phone_your),style=MaterialTheme.typography.bodySmall)
             // Keep progress and the lasting receipt at the action, not off-screen above it.
             if(ui.busy) Column(verticalArrangement=Arrangement.spacedBy(6.dp)) {
-                LinearProgressIndicator(Modifier.fillMaxWidth()); Text(ui.operation ?: "Working…",style=MaterialTheme.typography.bodySmall)
+                LinearProgressIndicator(Modifier.fillMaxWidth()); Text(ui.operation ?: L.s(R.string.backup_working),style=MaterialTheme.typography.bodySmall)
             }
             ui.message?.let { Text(it,color=if(ui.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.bodyMedium) }
             Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-                Text("Android Auto Backup · Android managed",style=MaterialTheme.typography.titleMedium)
-                Text("Last successful Android backup",style=MaterialTheme.typography.bodySmall)
-                Text("Not reported to this app",style=MaterialTheme.typography.titleLarge)
-                Text("Android schedules cloud/device backup. This app cannot confirm its last successful upload. A local snapshot is not cloud confirmation.",style=MaterialTheme.typography.bodySmall)
-                TextButton(onClick=::backupSettings) { Text("Open device backup settings") }
+                Text(L.s(R.string.backup_android_auto_backup_android_managed),style=MaterialTheme.typography.titleMedium)
+                Text(L.s(R.string.backup_last_successful_android_backup),style=MaterialTheme.typography.bodySmall)
+                Text(L.s(R.string.backup_not_reported_to_this_app),style=MaterialTheme.typography.titleLarge)
+                Text(L.s(R.string.backup_android_schedules_cloud_device_backup),style=MaterialTheme.typography.bodySmall)
+                TextButton(onClick=::backupSettings) { Text(L.s(R.string.backup_open_device_backup_settings)) }
             } }
-            Text("Recovery options",style=MaterialTheme.typography.titleMedium)
-            Text("Last backup export / snapshot: ${date(ui.lastBackup)}",style=MaterialTheme.typography.bodySmall)
-            OutlinedButton(onClick={ export() },enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text("Export backup") }
-            OutlinedButton(onClick={ try { open.launch(arrayOf("application/json","text/plain","application/octet-stream")) } catch(e: Exception) { vm.pickerError(e) } },enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text("Import backup") }
-            Text("Restore from snapshot",style=MaterialTheme.typography.titleMedium)
+            Text(L.s(R.string.backup_recovery_options),style=MaterialTheme.typography.titleMedium)
+            Text(L.s(R.string.backup_last_backup_export_snapshot, L.arg(date(ui.lastBackup))),style=MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick={ export() },enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text(L.s(R.string.backup_export_backup)) }
+            OutlinedButton(onClick={ try { open.launch(arrayOf("application/json","text/plain","application/octet-stream")) } catch(e: Exception) { vm.pickerError(e) } },enabled=!ui.busy,modifier=Modifier.fillMaxWidth()) { Text(L.s(R.string.backup_import_backup)) }
+            Text(L.s(R.string.backup_restore_from_snapshot),style=MaterialTheme.typography.titleMedium)
             var showSnapshots by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick={ showSnapshots=!showSnapshots }) { Text(if(showSnapshots) "Hide phone snapshots" else "View ${ui.snapshots.size} saved phone snapshots") }
+            TextButton(onClick={ showSnapshots=!showSnapshots }) { Text(if(showSnapshots) L.s(R.string.backup_hide_phone_snapshots) else L.s(R.string.backup_view_saved_phone_snapshots, L.arg(ui.snapshots.size))) }
             if(showSnapshots) {
-                if(ui.snapshots.isEmpty()) Text("No snapshots yet. Take one now, or Android will run the daily job when permitted.")
+                if(ui.snapshots.isEmpty()) Text(L.s(R.string.backup_no_snapshots_yet_take_one))
                 ui.snapshots.forEach { file -> Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
                     Text(file.name,style=MaterialTheme.typography.bodySmall)
                     Text(date(file.lastModified()),style=MaterialTheme.typography.labelSmall)
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick={ vm.openSnapshot(file) },enabled=!ui.busy) { Text("Restore") }
-                        TextButton(onClick={ export(file) },enabled=!ui.busy) { Text("Export copy") }
+                        TextButton(onClick={ vm.openSnapshot(file) },enabled=!ui.busy) { Text(L.s(R.string.backup_restore)) }
+                        TextButton(onClick={ export(file) },enabled=!ui.busy) { Text(L.s(R.string.backup_export_copy)) }
                     }
                 } } }
             }
-            Text("Backups are unencrypted personal JSON files (up to 32 MB, including custom audio). Save them only to trusted storage. Android may delay scheduled work; cloud backup depends on device settings, network and quota. No Google Drive sign-in is required.",style=MaterialTheme.typography.bodySmall)
+            Text(L.s(R.string.backup_backups_are_unencrypted_personal_json),style=MaterialTheme.typography.bodySmall)
             Spacer(Modifier.height(24.dp))
         }
     }
     ui.preview?.let { summary ->
-        AlertDialog(onDismissRequest=vm::dismissPreview,title={ Text("Review backup") },text={ Column(Modifier.verticalScroll(rememberScrollState())) {
+        AlertDialog(onDismissRequest=vm::dismissPreview,title={ Text(L.s(R.string.backup_review_backup)) },text={ Column(Modifier.verticalScroll(rememberScrollState())) {
             Text(summary)
-            Text("Widget appearance is included, but launcher placements and external ringtone permissions may need reconfiguration.",style=MaterialTheme.typography.bodySmall)
+            Text(L.s(R.string.backup_widget_appearance_is_included_but),style=MaterialTheme.typography.bodySmall)
             RestoreMode.entries.forEach { choice -> Row {
                 RadioButton(selected=mode==choice,onClick={mode=choice},enabled=!ui.busy)
-                TextButton(onClick={mode=choice},enabled=!ui.busy) { Text(if(choice==RestoreMode.MERGE) "Merge" else "Replace") }
+                TextButton(onClick={mode=choice},enabled=!ui.busy) { Text(if(choice==RestoreMode.MERGE) L.s(R.string.backup_merge) else L.s(R.string.backup_replace)) }
             } }
-            Text(if(mode==RestoreMode.MERGE) "Merge keeps current settings, newer prayer marks and larger daily counts. Separate Qada events are combined without doubling identical entries." else "Replace removes current data and settings, then restores this file. A safety snapshot is saved first.")
-        } },confirmButton={ TextButton(onClick={vm.restore(mode)},enabled=!ui.busy) { Text("Restore now") } },dismissButton={ TextButton(onClick=vm::dismissPreview,enabled=!ui.busy) { Text("Cancel") } })
+            Text(if(mode==RestoreMode.MERGE) L.s(R.string.backup_merge_keeps_current_settings_newer) else L.s(R.string.backup_replace_removes_current_data_and))
+        } },confirmButton={ TextButton(onClick={vm.restore(mode)},enabled=!ui.busy) { Text(L.s(R.string.backup_restore_now)) } },dismissButton={ TextButton(onClick=vm::dismissPreview,enabled=!ui.busy) { Text(L.s(R.string.backup_cancel)) } })
     }
 }
 
 fun backupFolderLabel(value: String): String=try {
-    android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(value)).substringAfter(':').replace("/"," / ").ifBlank { "Chosen document folder" }
-} catch(_: Exception) { "Chosen document folder" }
+    android.provider.DocumentsContract.getTreeDocumentId(android.net.Uri.parse(value)).substringAfter(':').replace("/"," / ").ifBlank { L.s(R.string.backup_chosen_document_folder) }
+} catch(_: Exception) { L.s(R.string.backup_chosen_document_folder) }

@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -134,19 +137,19 @@ class AdhanService : Service() {
         val timeText = TimeFormat.time(Instant.ofEpochMilli(info.prayerTime).atZone(zone), s?.use24h ?: false)
         val iqText = info.iqamahAt?.let { TimeFormat.time(Instant.ofEpochMilli(it).atZone(zone), s?.use24h ?: false) }
         val title = when {
-            info.preview && info.isIqamah -> "Iqamah alarm preview"
-            info.preview -> "Sound preview"
-            info.isIqamah && info.prayer != null -> "Iqamah – ${info.prayer.displayName} · $iqText"
+            info.preview && info.isIqamah -> L.s(R.string.adhan_service_iqamah_alarm_preview)
+            info.preview -> L.s(R.string.adhan_service_sound_preview)
+            info.isIqamah && info.prayer != null -> L.s(R.string.adhan_service_iqamah_2, L.arg(info.prayer.displayName), L.arg(iqText))
             info.prayer != null -> "${info.prayer.displayName} · $timeText"
-            else -> "Adhan"
+            else -> L.s(R.string.adhan_service_adhan)
         }
         val b = NotificationCompat.Builder(this, Channels.ADHAN)
             .setSmallIcon(com.kamalahmed.prayerapp.R.drawable.ic_stat_prayer)
             .setContentTitle(title)
             .setContentText(when {
-                info.preview -> "Playing selected sound"
+                info.preview -> L.s(R.string.adhan_service_playing_selected_sound)
                 info.isIqamah -> iqamahMinutesText(info.iqamahAt!!)
-                else -> "It's time for prayer"
+                else -> L.s(R.string.adhan_service_it_s_time_for_prayer)
             })
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -154,9 +157,9 @@ class AdhanService : Service() {
             .setOngoing(true)
             .setContentIntent(openAppIntent(this))
             .setDeleteIntent(serviceIntent(ACTION_STOP, 2))
-            .addAction(0, "Stop", serviceIntent(ACTION_STOP, 2))
+            .addAction(0, L.s(R.string.adhan_service_stop), serviceIntent(ACTION_STOP, 2))
         if (!info.preview && info.prayer != null) {
-            if (!info.isIqamah) b.addAction(0, "Snooze ${s?.snoozeMinutes ?: 5} min", serviceIntent(ACTION_SNOOZE, 3))
+            if (!info.isIqamah) b.addAction(0, L.s(R.string.adhan_service_snooze_min, L.arg(s?.snoozeMinutes ?: 5)), serviceIntent(ACTION_SNOOZE, 3))
             val wantsFullScreen = if (info.isIqamah) s?.iqamahFullScreen == true else s?.fullScreenAlarm == true
             if (wantsFullScreen && canUseFullScreen(this)) {
                 val fs = PendingIntent.getActivity(
@@ -242,7 +245,7 @@ class AdhanService : Service() {
 
     private fun iqamahMinutesText(at: Long): String {
         val min = ((at - System.currentTimeMillis() + 30_000L) / 60_000L)
-        return if (min <= 0) "Iqamah is starting" else "Iqamah in $min min"
+        return if (min <= 0) L.s(R.string.adhan_service_iqamah_is_starting) else L.s(R.string.adhan_service_iqamah_in_min, L.arg(min))
     }
 
     private fun postIqamahNotice(info: PlayingInfo) {
@@ -251,7 +254,7 @@ class AdhanService : Service() {
         val zone = s?.let { runCatching { ZoneId.of(it.timeZoneId) }.getOrNull() } ?: ZoneId.systemDefault()
         val at = info.iqamahAt ?: return
         notifySafely(NotificationIds.iqamahNotice(prayer.ordinal),
-            baseNotification(this, Channels.IQAMAH_ALARM, "Iqamah – ${prayer.displayName}",
+            baseNotification(this, Channels.IQAMAH_ALARM, L.s(R.string.adhan_service_iqamah, L.arg(prayer.displayName)),
                 "${iqamahMinutesText(at)} · ${TimeFormat.time(Instant.ofEpochMilli(at).atZone(zone), s?.use24h ?: false)}")
                 .setCategory(NotificationCompat.CATEGORY_REMINDER).setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setTimeoutAfter(30 * 60_000L))
@@ -279,7 +282,7 @@ class AdhanService : Service() {
         if (postDua) {
             notifySafely(
                 NotificationIds.DUA,
-                baseNotification(this, Channels.SILENT, "Dua after the adhan", DUA_TEXT)
+                baseNotification(this, Channels.SILENT, L.s(R.string.adhan_service_dua_after_the_adhan), DUA_TEXT)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(DUA_TEXT_FULL))
                     .setTimeoutAfter(30 * 60_000L),
             )
@@ -309,11 +312,8 @@ class AdhanService : Service() {
         const val EXTRA_PRAYER = "prayer"
         const val EXTRA_TIME = "time"
 
-        const val DUA_TEXT = "Allahumma Rabba hadhihi-d-da'wati-t-tammah…"
-        const val DUA_TEXT_FULL =
-            "Allahumma Rabba hadhihi-d-da'wati-t-tammah, wa-s-salati-l-qa'imah, ati Muhammadan al-wasilata wa-l-fadilah, " +
-                "wa-b'athhu maqaman mahmudan alladhi wa'adtah.\n\nO Allah, Lord of this perfect call and established prayer, " +
-                "grant Muhammad the intercession and favour, and raise him to the praised station You promised him."
+        val DUA_TEXT: String get() = L.s(R.string.dua_short)
+        val DUA_TEXT_FULL: String get() = L.s(R.string.dua_full)
 
         private val _playing = MutableStateFlow<PlayingInfo?>(null)
         val playing: StateFlow<PlayingInfo?> = _playing

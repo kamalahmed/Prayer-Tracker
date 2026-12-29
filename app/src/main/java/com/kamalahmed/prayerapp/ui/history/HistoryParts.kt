@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.ui.history
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,8 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
+import com.kamalahmed.prayerapp.core.i18n.pluralStringResource
+import com.kamalahmed.prayerapp.core.i18n.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,12 +88,18 @@ internal val DhikrBlue = Color(0xFF7FB2FF)
 
 fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 
-@Composable internal fun locale(): Locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
+@Composable internal fun locale(): Locale = if (L.isBangla) L.BANGLA else (LocalConfiguration.current.locales[0] ?: L.locale).let { if (it.language == "bn") Locale.ENGLISH else it }
 
 @Composable internal fun num(n: Number): String = NumberFormat.getIntegerInstance(locale()).format(n.toLong())
 
 @Composable internal fun short(n: Long): String {
     val l = locale()
+    if (L.isBangla) return when {
+        n >= 10_000_000 -> stringResource(R.string.fmt_crore, String.format(l, if (n >= 1_000_000_000) "%.0f" else "%.1f", n / 1e7))
+        n >= 100_000 -> stringResource(R.string.fmt_lakh, String.format(l, "%.1f", n / 1e5))
+        n >= 10_000 -> stringResource(R.string.fmt_k, String.format(l, "%.0f", n / 1e3))
+        else -> num(n)
+    }
     return when {
         n >= 1_000_000_000 -> stringResource(R.string.fmt_b, String.format(l, "%.1f", n / 1e9))
         n >= 1_000_000 -> stringResource(R.string.fmt_m, String.format(l, "%.1f", n / 1e6))
@@ -103,7 +111,7 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 
 @Composable internal fun date(d: LocalDate, @StringRes pattern: Int): String {
     val p = stringResource(pattern); val l = locale()
-    val f = remember(p, l) { runCatching { DateTimeFormatter.ofPattern(p, l) }.getOrElse { DateTimeFormatter.ISO_LOCAL_DATE } }
+    val f = remember(p, l) { runCatching { DateTimeFormatter.ofPattern(p, l).let { if (l.language == "bn") it.withDecimalStyle(java.time.format.DecimalStyle.of(l)) else it } }.getOrElse { DateTimeFormatter.ISO_LOCAL_DATE } }
     return d.format(f)
 }
 

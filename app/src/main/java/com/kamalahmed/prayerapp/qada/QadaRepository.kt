@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.qada
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
@@ -32,7 +35,7 @@ class QadaRepository @Inject constructor(private val dao: QadaDao) {
 
     /** Logs [count] made-up prayers (1..[MAX_BATCH]). Returns the entry id. */
     suspend fun log(prayer: QadaPrayer, count: Int, date: LocalDate = LocalDate.now()): Long {
-        require(count in 1..MAX_BATCH) { "count out of range" }
+        require(count in 1..MAX_BATCH) { L.s(R.string.qada_count_out_of_range) }
         return dao.insert(QadaEntry(prayer = prayer.name, count = count, date = date.toString()))
     }
 
@@ -42,8 +45,8 @@ class QadaRepository @Inject constructor(private val dao: QadaDao) {
     suspend fun deleteIds(ids: List<Long>): Int = if (ids.isEmpty()) 0 else dao.deleteIds(ids)
     /** Edit-day stepper target for one prayer on one day (0..[MAX_BATCH] * 10). */
     suspend fun setDayCount(date: LocalDate, prayer: QadaPrayer, target: Int): Long? {
-        require(!date.isAfter(LocalDate.now())) { "Future days cannot be edited" }
-        require(target in 0..MAX_BATCH * 10) { "count out of range" }
+        require(!date.isAfter(LocalDate.now())) { L.s(R.string.qada_future_days_cannot_be_edited) }
+        require(target in 0..MAX_BATCH * 10) { L.s(R.string.qada_count_out_of_range) }
         return dao.setDayCount(date.toString(), prayer.name, target, System.currentTimeMillis())
     }
     suspend fun countOnUntil(date: LocalDate, until: Long) = dao.countOnUntil(date.toString(), until)

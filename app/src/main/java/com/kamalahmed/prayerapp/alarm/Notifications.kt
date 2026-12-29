@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -28,25 +30,25 @@ object Channels {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
         nm.createNotificationChannels(
             listOf(
-                NotificationChannel(ADHAN, "Adhan (playing)", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Shown while the adhan plays. Sound is played by the app, not the channel."
+                NotificationChannel(ADHAN, L.s(R.string.notifications_adhan_playing), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = L.s(R.string.notifications_shown_while_the_adhan_plays)
                     setSound(null, null)
                     enableVibration(false)
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
                 },
-                NotificationChannel(BEEP, "Prayer time (beep)", NotificationManager.IMPORTANCE_HIGH).apply {
+                NotificationChannel(BEEP, L.s(R.string.notifications_prayer_time_beep), NotificationManager.IMPORTANCE_HIGH).apply {
                     setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION), alarmAttrs)
                 },
-                NotificationChannel(SILENT, "Prayer time (silent)", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                NotificationChannel(SILENT, L.s(R.string.notifications_prayer_time_silent), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setSound(null, null)
                     enableVibration(false)
                 },
-                NotificationChannel(REMINDER, "Pre-prayer reminders", NotificationManager.IMPORTANCE_DEFAULT),
-                NotificationChannel(IQAMA, "Iqama countdown", NotificationManager.IMPORTANCE_LOW).apply {
+                NotificationChannel(REMINDER, L.s(R.string.notifications_pre_prayer_reminders), NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(IQAMA, L.s(R.string.notifications_iqama_countdown), NotificationManager.IMPORTANCE_LOW).apply {
                     setSound(null, null)
                 },
-                NotificationChannel(IQAMAH_ALARM, "Before-iqamah alarm", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Shown while the before-iqamah alarm plays, and used as a loud fallback."
+                NotificationChannel(IQAMAH_ALARM, L.s(R.string.notifications_before_iqamah_alarm), NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = L.s(R.string.notifications_shown_while_the_before_iqamah)
                     setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder()
                         .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                     lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC

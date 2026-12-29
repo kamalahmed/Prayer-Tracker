@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.streaks
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -56,10 +59,10 @@ fun PrayerStatus?.color(): Color = when (this) {
 }
 
 fun PrayerStatus?.label(): String = when (this) {
-    PrayerStatus.ON_TIME -> "prayed on time"
-    PrayerStatus.LATE -> "prayed late"
-    PrayerStatus.MISSED -> "missed"
-    null -> "not marked"
+    PrayerStatus.ON_TIME -> L.s(R.string.streaks_prayed_on_time)
+    PrayerStatus.LATE -> L.s(R.string.streaks_prayed_late)
+    PrayerStatus.MISSED -> L.s(R.string.status_missed_lower)
+    null -> L.s(R.string.streaks_not_marked)
 }
 
 /** Five tap-to-mark circles for today (used on the Prayers screen and Streaks screen). */
@@ -78,7 +81,7 @@ fun TodayTracker(vm: StreaksViewModel = hiltViewModel(), abbreviated: Boolean = 
                             .background(if (status != null) status.color() else Color.Transparent)
                             .border(2.dp, if (enabled) status.color().takeIf { status != null } ?: AccentGreen else CardHigh, CircleShape)
                             .clickable(enabled = enabled, role = Role.Checkbox) { vm.toggle(p) }
-                            .semantics { contentDescription = "${p.displayName}: ${status.label()}" },
+                            .semantics { contentDescription = L.digits("${p.displayName}: ${status.label()}") },
                         contentAlignment = Alignment.Center,
                     ) {
                         when (status) {
@@ -93,7 +96,7 @@ fun TodayTracker(vm: StreaksViewModel = hiltViewModel(), abbreviated: Boolean = 
             }
         }
         Text(
-            "🔥 ${s.stats.currentDays} day streak · ${s.stats.currentPrayers} prayers in a row",
+            L.s(R.string.streaks_day_streak_prayers_in_a, L.arg(s.stats.currentDays), L.arg(s.stats.currentPrayers)),
             color = Gold, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 8.dp),
         )
     }

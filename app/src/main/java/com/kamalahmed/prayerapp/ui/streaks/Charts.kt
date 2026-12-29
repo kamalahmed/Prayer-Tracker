@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.streaks
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -128,12 +132,12 @@ fun StackedBarChart(slots: List<BarSlot>, yMax: Int? = null, height: Dp = 170.dp
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth()) {
         Column(Modifier.height(height).width(30.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-            listOf(top, top / 2, 0).forEach { Text("$it", fontSize = 10.sp, color = axisColor, maxLines = 1) }
+            listOf(top, top / 2, 0).forEach { Text(L.digits("$it"), fontSize = 10.sp, color = axisColor, maxLines = 1) }
         }
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
             Canvas(Modifier.fillMaxWidth().height(height).semantics {
-                contentDescription = "Chart: " + slots.filter { it.tracked }.joinToString { it.describe }
+                contentDescription = L.s(R.string.chart_desc, slots.filter { it.tracked }.joinToString { it.describe })
             }) {
                 val h = size.height
                 val n = slots.size
@@ -187,11 +191,11 @@ fun RateLineChart(points: List<Pair<String, List<Int?>>>, labels: List<String>, 
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
     Row(Modifier.fillMaxWidth()) {
         Column(Modifier.height(height).width(30.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-            listOf("100%", "50%", "0%").forEach { Text(it, fontSize = 10.sp, color = axisColor, maxLines = 1) }
+            listOf("100%", "50%", "0%").map(L::digits).forEach { Text(it, fontSize = 10.sp, color = axisColor, maxLines = 1) }
         }
         Spacer(Modifier.width(6.dp))
         Column(Modifier.weight(1f)) {
-            Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = "Rate chart" }) {
+            Canvas(Modifier.fillMaxWidth().height(height).semantics { contentDescription = L.s(R.string.charts_rate_chart) }) {
                 val h = size.height; val n = labels.size; val slot = size.width / n
                 for (i in 0..2) drawLine(CardHigh, Offset(0f, h * i / 2), Offset(size.width, h * i / 2), 1f)
                 points.forEachIndexed { k, (_, values) ->
@@ -245,20 +249,20 @@ fun heatColor(v: Int?, good: Color, bad: Color): Color = when {
  * Cells scale to the width; below a readable minimum the grid scrolls horizontally instead of shrinking.
  */
 @Composable
-fun ContributionGrid(cells: List<Pair<LocalDate, Int?>>, today: LocalDate, good: Color, bad: Color, onDay: (LocalDate) -> Unit, locale: Locale = Locale.getDefault(), maxCount: Int = 5, unit: String = "prayed") {
+fun ContributionGrid(cells: List<Pair<LocalDate, Int?>>, today: LocalDate, good: Color, bad: Color, onDay: (LocalDate) -> Unit, locale: Locale = L.locale, maxCount: Int = 5, unit: String = L.s(R.string.grid_unit_prayed)) {
     if (cells.isEmpty()) return
     val lead = cells.first().first.dayOfWeek.value - DayOfWeek.MONDAY.value
     val padded: List<Pair<LocalDate, Int?>?> = List(lead) { null } + cells
     val weeks = padded.chunked(7)
     val axisColor = MaterialTheme.colorScheme.onSurfaceVariant
     SizedBox(Modifier.fillMaxWidth()) { w, _ ->
-        val labelW = 22f; val gap = 2f
+        val labelW = if (L.isBangla) 30f else 22f; val gap = 2f
         val fit = (w - labelW) / weeks.size - gap
         val cell = fit.coerceIn(10f, 18f)
         val scroll = fit < 10f
         Row {
             Column(Modifier.width(labelW.dp).padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(gap.dp)) {
-                listOf("M", "", "W", "", "F", "", "").forEach {
+                listOf(L.s(R.string.weekday_mon_letter), "", L.s(R.string.weekday_wed_letter), "", L.s(R.string.weekday_fri_letter), "", "").forEach {
                     Box(Modifier.height(cell.dp), contentAlignment = Alignment.CenterStart) { Text(it, fontSize = 9.sp, color = axisColor) }
                 }
             }
@@ -284,7 +288,7 @@ fun ContributionGrid(cells: List<Pair<LocalDate, Int?>>, today: LocalDate, good:
                                 Modifier.size(cell.dp).clip(RoundedCornerShape(3.dp))
                                     .background(if (c == null) Color.Transparent else heatColor(c.second?.let { ((it * 5f / maxCount.coerceAtLeast(1))).toInt().coerceAtLeast(if (it > 0) 1 else 0) }, good, bad))
                                     .then(if (c != null && !c.first.isAfter(today)) Modifier.clickable { onDay(c.first) } else Modifier)
-                                    .semantics { if (c != null) contentDescription = "${c.first}: ${c.second?.let { "$it of $maxCount $unit" } ?: "no data"}" },
+                                    .semantics { if (c != null) contentDescription = L.s(R.string.grid_cell, if (L.isBangla) L.date(c.first, "d MMM yyyy") else c.first.toString(), c.second?.let { L.s(R.string.grid_value, L.n(it), L.n(maxCount), unit) } ?: L.s(R.string.grid_no_data)) },
                             )
                         }
                     }
@@ -297,11 +301,11 @@ fun ContributionGrid(cells: List<Pair<LocalDate, Int?>>, today: LocalDate, good:
 @Composable
 fun HeatScale(good: Color, bad: Color) {
     Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text("No data", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(L.s(R.string.charts_no_data), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(heatColor(null, good, bad)))
         Spacer(Modifier.width(8.dp))
         Text("0", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         (0..5).forEach { Box(Modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(heatColor(it, good, bad))) }
-        Text("5 prayed", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(L.s(R.string.charts_5_prayed), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

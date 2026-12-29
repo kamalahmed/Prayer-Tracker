@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.nafl
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kamalahmed.prayerapp.core.safety.AppErrors
@@ -44,7 +47,7 @@ class NaflViewModel @Inject constructor(private val repo: NaflRepository, privat
             if (e is kotlinx.coroutines.CancellationException) throw e
             CrashLog.nonFatal("NaflViewModel", "Could not load Nafl tracker", e)
             failed.value = true
-            AppErrors.report("Could not load your Nafl tracker. Tap Retry; your saved history has not been deleted.")
+            AppErrors.report(L.s(R.string.nafl_could_not_load_your_nafl))
             emit(null)
         }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -52,7 +55,7 @@ class NaflViewModel @Inject constructor(private val repo: NaflRepository, privat
     init { io { repo.ensureDefaults() } }
     private fun io(block: suspend () -> Unit) = viewModelScope.launch(safeHandler("NaflViewModel")) {
         try { edits.withLock { block() } }
-        catch (e: IllegalArgumentException) { AppErrors.report(e.message ?: "Please check the entered value") }
+        catch (e: IllegalArgumentException) { AppErrors.report(e.message ?: L.s(R.string.nafl_please_check_the_entered_value)) }
     }
     fun day(d: LocalDate) { selectedDay.value = d.coerceAtMost(LocalDate.now()) }
     fun log(item: NaflItem, count: Int, pages: Int, minutes: Int) {

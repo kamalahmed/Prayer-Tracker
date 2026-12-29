@@ -1,9 +1,12 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import com.kamalahmed.prayerapp.core.i18n.LocalizedActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Box
@@ -28,7 +31,7 @@ import javax.inject.Inject
  * Widget studio, and after a pin request. Edits the style of exactly one appWidgetId.
  */
 @AndroidEntryPoint
-class WidgetConfigActivity : ComponentActivity() {
+class WidgetConfigActivity : LocalizedActivity() {
 
     @Inject lateinit var styles: WidgetStyleStore
 
@@ -61,7 +64,7 @@ class WidgetConfigActivity : ComponentActivity() {
                 val d = data
                 if (failed) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        androidx.compose.material3.Text("Couldn't load the widget settings. Close and try again.")
+                        androidx.compose.material3.Text(L.s(R.string.widget_config_activity_couldn_t_load_the_widget))
                     }
                 } else if (s == null || d == null) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

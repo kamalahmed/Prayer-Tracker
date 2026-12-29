@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.nafl
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,7 +57,7 @@ class QuranReminders @Inject constructor(@param:ApplicationContext private val c
                         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending(r.id))
                     }
                 }
-            } ?: AppErrors.report("Could not schedule a Quran reminder. Check notification and alarm permissions.")
+            } ?: AppErrors.report(L.s(R.string.quran_reminders_could_not_schedule_a_quran))
         }
     }
     suspend fun remove(id: Long) = mutex.withLock {
@@ -67,15 +70,15 @@ class QuranReminders @Inject constructor(@param:ApplicationContext private val c
         try {
             createChannels()
             val channel = if (r.alarmSound) SOUND else NORMAL
-            context.notifySafely(REMINDER_NOTIFICATION, baseNotification(context, channel, "Time to read Quran", "Take a moment to read, then log it in Streaks → Nafl.")
+            context.notifySafely(REMINDER_NOTIFICATION, baseNotification(context, channel, L.s(R.string.quran_reminders_time_to_read_quran), L.s(R.string.quran_reminders_take_a_moment_to_read))
                 .setCategory(androidx.core.app.NotificationCompat.CATEGORY_REMINDER))
         } finally { reschedule() }
     }
     fun createChannels() {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(listOf(
-            NotificationChannel(NORMAL, "Quran reading reminders", NotificationManager.IMPORTANCE_DEFAULT),
-            NotificationChannel(SOUND, "Quran reminders (alarm sound)", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(NORMAL, L.s(R.string.quran_reminders_quran_reading_reminders), NotificationManager.IMPORTANCE_DEFAULT),
+            NotificationChannel(SOUND, L.s(R.string.quran_reminders_quran_reminders_alarm_sound), NotificationManager.IMPORTANCE_HIGH).apply {
                 setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             },

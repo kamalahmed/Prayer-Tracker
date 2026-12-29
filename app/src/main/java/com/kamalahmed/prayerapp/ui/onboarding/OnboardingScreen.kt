@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.ui.onboarding
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -81,7 +83,7 @@ fun OnboardingScreen(vm: SettingsViewModel) {
 
     val locationPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         if (r.values.any { it }) { vm.update { it.copy(autoLocation = true) }; vm.refreshLocation() }
-        else vm.message.value = "Permission denied – pick your city below"
+        else vm.message.value = L.s(R.string.onboarding_permission_denied_pick_your_city)
     }
     val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.refreshStatus() }
     LaunchedEffect(step) { vm.refreshStatus() }
@@ -107,60 +109,60 @@ fun OnboardingScreen(vm: SettingsViewModel) {
                         }
                     }
                     Spacer(Modifier.height(28.dp))
-                    Title("Assalamu alaikum")
-                    Body("Accurate prayer times that work offline, the adhan with your choice of sound, home-screen widgets, and a gentle prayer tracker.")
+                    Title(L.s(R.string.onboarding_assalamu_alaikum))
+                    Body(L.s(R.string.onboarding_accurate_prayer_times_that_work))
                     Spacer(Modifier.height(12.dp))
-                    Body("Let's set it up – it takes under a minute.")
+                    Body(L.s(R.string.onboarding_let_s_set_it_up))
                 }
                 1 -> {
                     StepIcon(Icons.Filled.LocationOn)
-                    Title("Your location")
-                    Body("Prayer times depend on where you are. Using your location is most accurate; it stays on this phone.")
+                    Title(L.s(R.string.onboarding_your_location))
+                    Body(L.s(R.string.onboarding_prayer_times_depend_on_where))
                     Spacer(Modifier.height(16.dp))
                     CardGroup {
-                        ListRow("Current: ${s.cityName}", subtitle = if (s.autoLocation) "Automatic" else "Manual")
+                        ListRow(L.s(R.string.onboarding_current, L.arg(com.kamalahmed.prayerapp.core.i18n.cityLabel(s.cityName))), subtitle = if (s.autoLocation) L.s(R.string.onboarding_automatic) else L.s(R.string.onboarding_manual))
                     }
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = {
                         if (vm.hasLocationPermission()) { vm.update { it.copy(autoLocation = true) }; vm.refreshLocation() }
                         else locationPerm.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Use my location") }
+                    }, modifier = Modifier.fillMaxWidth()) { Text(L.s(R.string.onboarding_use_my_location)) }
                     msg?.let { Text(it, color = Gold, modifier = Modifier.padding(top = 8.dp)) }
-                    Text("Or pick a city", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+                    Text(L.s(R.string.onboarding_or_pick_a_city), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
                     CardGroup {
                         com.kamalahmed.prayerapp.ui.settings.CitySearch(s.cityName.takeIf { !s.autoLocation }, onPick = { vm.setCity(it) }, limit = 8)
                     }
-                    Body("You can also enter coordinates in Settings → Location.")
+                    Body(L.s(R.string.onboarding_you_can_also_enter_coordinates))
                 }
                 2 -> {
                     StepIcon(Icons.Filled.Notifications)
-                    Title("Prayer notifications")
-                    Body("Allow notifications so the app can announce each prayer and play the adhan.")
+                    Title(L.s(R.string.onboarding_prayer_notifications))
+                    Body(L.s(R.string.onboarding_allow_notifications_so_the_app))
                     Spacer(Modifier.height(16.dp))
-                    StatusLine("Notifications", status.notificationsAllowed)
+                    StatusLine(L.s(R.string.onboarding_notifications), status.notificationsAllowed)
                     Spacer(Modifier.height(12.dp))
                     if (!status.notificationsAllowed) {
                         Button(onClick = {
                             if (Build.VERSION.SDK_INT >= 33) notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
                             else SystemStatus.open(ctx, SystemStatus.notificationSettings(ctx))
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Allow notifications") }
+                        }, modifier = Modifier.fillMaxWidth()) { Text(L.s(R.string.onboarding_allow_notifications)) }
                     }
                 }
                 3 -> {
                     StepIcon(Icons.Filled.Alarm)
-                    Title("Adhan on time")
-                    Body("Android can delay alarms to save battery. These keep the adhan exactly on time. You can change them later in Settings → System.")
+                    Title(L.s(R.string.onboarding_adhan_on_time))
+                    Body(L.s(R.string.onboarding_android_can_delay_alarms_to))
                     Spacer(Modifier.height(16.dp))
                     CardGroup {
-                        ListRow("Alarms & reminders", subtitle = if (status.exactAlarmsAllowed) "Allowed" else "Tap to allow",
+                        ListRow(L.s(R.string.onboarding_alarms_reminders), subtitle = if (status.exactAlarmsAllowed) L.s(R.string.onboarding_allowed) else L.s(R.string.onboarding_tap_to_allow),
                             leading = Icons.Filled.Alarm, leadingTint = if (status.exactAlarmsAllowed) AccentGreen else Danger,
                             onClick = { SystemStatus.open(ctx, SystemStatus.exactAlarmSettings(ctx)) })
                         RowDivider()
-                        ListRow("Battery: unrestricted", subtitle = if (status.batteryUnrestricted) "Done" else "Recommended – tap to allow",
+                        ListRow(L.s(R.string.onboarding_battery_unrestricted), subtitle = if (status.batteryUnrestricted) L.s(R.string.action_done) else L.s(R.string.onboarding_recommended_tap_to_allow),
                             leading = Icons.Filled.BatteryChargingFull, leadingTint = if (status.batteryUnrestricted) AccentGreen else Gold,
                             onClick = { SystemStatus.open(ctx, SystemStatus.batterySettings(ctx)) })
                         RowDivider()
-                        SwitchRow("Full-screen adhan", s.fullScreenAlarm, subtitle = "Show an alarm screen over the lock screen") { v ->
+                        SwitchRow(L.s(R.string.onboarding_full_screen_adhan), s.fullScreenAlarm, subtitle = L.s(R.string.onboarding_show_an_alarm_screen_over)) { v ->
                             vm.update { it.copy(fullScreenAlarm = v) }
                             if (v && !status.fullScreenAllowed) SystemStatus.open(ctx, SystemStatus.fullScreenSettings(ctx))
                         }
@@ -168,20 +170,20 @@ fun OnboardingScreen(vm: SettingsViewModel) {
                 }
                 else -> {
                     StepIcon(Icons.Filled.Widgets)
-                    Title("You're all set")
-                    Body("Add a widget: long-press your home screen → Widgets → Prayer App. There are six styles, each fully customisable – or open Settings → Widget studio.")
+                    Title(L.s(R.string.onboarding_you_re_all_set))
+                    Body(L.s(R.string.onboarding_add_a_widget_long_press))
                     Spacer(Modifier.height(12.dp))
-                    Body("Mark prayers from the Prayers tab or the tracker widget to build your streak.")
+                    Body(L.s(R.string.onboarding_mark_prayers_from_the_prayers))
                 }
             }
         }
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (step in 1 until STEPS - 1) TextButton(onClick = { step++ }) { Text("Skip") }
-            else if (step == 0) TextButton(onClick = { vm.finishOnboarding() }) { Text("Skip setup") }
+            if (step in 1 until STEPS - 1) TextButton(onClick = { step++ }) { Text(L.s(R.string.onboarding_skip)) }
+            else if (step == 0) TextButton(onClick = { vm.finishOnboarding() }) { Text(L.s(R.string.onboarding_skip_setup)) }
             Spacer(Modifier.weight(1f))
-            if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.padding(end = 8.dp)) { Text("Back") }
+            if (step > 0) OutlinedButton(onClick = { step-- }, modifier = Modifier.padding(end = 8.dp)) { Text(L.s(R.string.backup_back)) }
             Button(onClick = { if (step < STEPS - 1) step++ else vm.finishOnboarding() }) {
-                Text(if (step < STEPS - 1) "Next" else "Start")
+                Text(if (step < STEPS - 1) L.s(R.string.onboarding_next) else L.s(R.string.onboarding_start))
             }
         }
     }
@@ -212,6 +214,6 @@ private fun Body(text: String) = Text(
 @Composable
 private fun StatusLine(title: String, ok: Boolean) {
     CardGroup {
-        ListRow(title, subtitle = if (ok) "Allowed" else "Not allowed", leading = Icons.Filled.CheckCircle, leadingTint = if (ok) AccentGreen else Danger)
+        ListRow(title, subtitle = if (ok) L.s(R.string.onboarding_allowed) else L.s(R.string.onboarding_not_allowed), leading = Icons.Filled.CheckCircle, leadingTint = if (ok) AccentGreen else Danger)
     }
 }

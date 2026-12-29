@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -42,8 +44,8 @@ class UpdateWorker @AssistedInject constructor(@Assisted ctx: Context,@Assisted 
         }
         fun createChannel(ctx: Context) {
             ctx.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL,"App updates",NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Available updates and installation progress"
+                NotificationChannel(CHANNEL,L.s(R.string.update_worker_app_updates),NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = L.s(R.string.update_worker_available_updates_and_installation)
                 })
         }
         internal fun action(ctx: Context,rel: ReleaseInfo): PendingIntent = PendingIntent.getActivity(ctx,7003,
@@ -59,11 +61,11 @@ class UpdateWorker @AssistedInject constructor(@Assisted ctx: Context,@Assisted 
             if (!nm.areNotificationsEnabled() || ctx.getSystemService(NotificationManager::class.java).getNotificationChannel(CHANNEL)?.importance == NotificationManager.IMPORTANCE_NONE) return@guard false
             val open = PendingIntent.getActivity(ctx,7001,Intent(ctx,MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            val text = if (ready) "Download verified. Tap Update to install." else "Tap Update to download and install, or open Today for details."
+            val text = if (ready) L.s(R.string.update_worker_download_verified_tap_update_to) else L.s(R.string.update_worker_tap_update_to_download_and)
             nm.notify(7001,NotificationCompat.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.ic_stat_update)
-                .setContentTitle(if (ready) "Ready to install: ${rel.version}" else "Update available: ${rel.version}")
+                .setContentTitle(if (ready) L.s(R.string.update_worker_ready_to_install, rel.version.toString()) else L.s(R.string.update_available_version, rel.version.toString()))
                 .setContentText(text).setContentIntent(open).setAutoCancel(true)
-                .addAction(0,"Update",action(ctx,rel)).build())
+                .addAction(0,L.s(R.string.install_receiver_update),action(ctx,rel)).build())
             true
         } ?: false
     }

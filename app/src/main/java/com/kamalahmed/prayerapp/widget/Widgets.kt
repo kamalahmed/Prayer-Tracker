@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -31,7 +34,7 @@ abstract class PrayerWidget(val kind: WidgetKind) : GlanceAppWidget() {
         val kind = WidgetKinds.kindOf(context, appWidgetId) ?: kind
         val initial = com.kamalahmed.prayerapp.core.safety.guard("PrayerWidget","load #$appWidgetId") { loadSnapshot(deps, appWidgetId, kind) }
         if (initial == null) {
-            provideContent { androidx.glance.text.Text("Could not load widget. Open the app to retry.",modifier = androidx.glance.GlanceModifier.clickable(androidx.glance.action.actionStartActivity<com.kamalahmed.prayerapp.MainActivity>())) }
+            provideContent { androidx.glance.text.Text(L.s(R.string.widgets_could_not_load_widget_open),modifier = androidx.glance.GlanceModifier.clickable(androidx.glance.action.actionStartActivity<com.kamalahmed.prayerapp.MainActivity>())) }
             return
         }
         // Root cause of "widget not live" (beta.6): data used to be loaded once, outside provideContent. While a

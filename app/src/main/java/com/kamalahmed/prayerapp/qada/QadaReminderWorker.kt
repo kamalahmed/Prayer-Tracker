@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.qada
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
@@ -34,8 +37,8 @@ class QadaReminderWorker @AssistedInject constructor(
                 val left = c.dailyGoal - done
                 applicationContext.notifySafely(
                     NOTIF_ID,
-                    baseNotification(applicationContext, Channels.REMINDER, "Qada goal",
-                        "$left more make-up ${if (left == 1) "prayer" else "prayers"} to reach today's goal of ${c.dailyGoal}."),
+                    baseNotification(applicationContext, Channels.REMINDER, L.s(R.string.qada_reminder_worker_qada_goal),
+                        L.p(R.plurals.qada_goal_left, left, left, c.dailyGoal)),
                 )
             }
         }

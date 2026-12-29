@@ -1,12 +1,15 @@
 package com.kamalahmed.prayerapp.alarm
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import com.kamalahmed.prayerapp.core.i18n.LocalizedActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,13 +47,13 @@ import java.time.Instant
 import java.time.ZoneId
 
 /** Lock-screen alarm UI shown via full-screen intent (optional, off by default). */
-class AlarmActivity : ComponentActivity() {
+class AlarmActivity : LocalizedActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
-            getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(this, null)
+            getSystemService(KeyguardManager::class.java)?.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {})
         } else {
             @Suppress("DEPRECATION")
             window.addFlags(
@@ -79,17 +82,17 @@ class AlarmActivity : ComponentActivity() {
                     ) {
                         Icon(Icons.Filled.NotificationsActive, null, tint = Gold, modifier = Modifier.size(64.dp))
                         Spacer(Modifier.height(24.dp))
-                        Text(prayer?.displayName ?: "Prayer", fontSize = 52.sp, fontWeight = FontWeight.Bold)
+                        Text(prayer?.displayName ?: L.s(R.string.alarm_activity_prayer), fontSize = 52.sp, fontWeight = FontWeight.Bold)
                         Text(
                             TimeFormat.time(Instant.ofEpochMilli(time).atZone(ZoneId.systemDefault()), is24),
                             fontSize = 26.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Text(if (iqamah) "Iqamah is coming up" else "It's time for prayer", color = Gold, modifier = Modifier.padding(top = 8.dp))
+                        Text(if (iqamah) L.s(R.string.alarm_activity_iqamah_is_coming_up) else L.s(R.string.adhan_service_it_s_time_for_prayer), color = Gold, modifier = Modifier.padding(top = 8.dp))
                         Spacer(Modifier.height(48.dp))
                         Row {
                             if (!iqamah) {
                                 OutlinedButton(onClick = { startService(AdhanService.snoozeIntent(this@AlarmActivity)); finish() }, modifier = Modifier.height(56.dp)) {
-                                    Text("Snooze")
+                                    Text(L.s(R.string.alarm_activity_snooze))
                                 }
                                 Spacer(Modifier.width(16.dp))
                             }
@@ -97,7 +100,7 @@ class AlarmActivity : ComponentActivity() {
                                 onClick = { startService(AdhanService.stopIntent(this@AlarmActivity)); finish() },
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                                 modifier = Modifier.height(56.dp),
-                            ) { Text("Stop") }
+                            ) { Text(L.s(R.string.adhan_service_stop)) }
                         }
                     }
                 }

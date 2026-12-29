@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.14 over beta.13 and check, on a real phone, the Qibla compass (flat, upright, landscape, Fold cover and inner screens, haptics, calibration) and Streaks › History (ranges, drill-down, summary notification redirect). Next phase: Bangla localization with English as default. Phase 22 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: review `docs/BANGLA_STRINGS_REVIEW.md`, install the signed beta.15 over beta.14 and check Settings › Language on a real phone (switching, Android per-app language, widgets and notifications). Phase 23 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -167,3 +167,9 @@ Current next step: install the signed beta.14 over beta.13 and check, on a real 
 - **Data:** Room stays v4. History, coach, summary notifications and the Nafl tab use bounded or aggregate queries.
 - **Strings:** new UI text is in `strings.xml` for the upcoming Bangla localization.
 - **Results:** 342 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta14.md`. No push or publication.
+
+## Phase 23: Bangla localization (v0.1.0-beta.15, versionCode 16), tag `phase-23-bangla`
+- **Strings:** all user-facing text is in `strings.xml` (1,227 entries), with a full Bangla translation in `values-bn`. A unit test flags new hardcoded UI text.
+- **Language:** Settings › Language offers System default, English and বাংলা. English is the default. Uses AppCompat per-app locales and `locales_config.xml`; the choice is persisted and backed up; widgets and notification channels refresh on change.
+- **Formatting:** Bangla digits, dates, AM/PM and Hijri months. Stored data stays locale-independent. Built-in Nafl and tasbih names are translated for display only.
+- **Results:** 366 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta15.md`, translations in `docs/BANGLA_STRINGS_REVIEW.md`. No push or publication.

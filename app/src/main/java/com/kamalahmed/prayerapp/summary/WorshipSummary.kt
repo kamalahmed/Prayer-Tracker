@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.summary
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.nafl.*
 import com.kamalahmed.prayerapp.qada.QadaEntry
@@ -15,7 +18,7 @@ object WorshipSummary {
     fun isOtherPrayer(item: NaflItem)=item.id !in baseline && !item.isCounter && (item.rakaat>0 || item.id in setOf("tahajjud","duha"))
     private fun parse(value: String)=try { LocalDate.parse(value) } catch(_: Exception) { null }
     fun build(tracker: TrackerData,items: List<NaflItem>,logs: List<NaflLog>,entries: List<QadaEntry>,start: LocalDate,end: LocalDate,today: LocalDate,passed: List<Prayer>): WorshipReport {
-        require(end>=start && java.time.temporal.ChronoUnit.DAYS.between(start,end)<=366) { "Choose a day, week, month or year" }
+        require(end>=start && java.time.temporal.ChronoUnit.DAYS.between(start,end)<=366) { L.s(R.string.worship_summary_choose_a_day_week_month) }
         val through=minOf(end,today)
         val valid=logs.mapNotNull { l -> parse(l.date)?.takeIf { it in start..through }?.let { it to l } }
         val byDay=valid.groupBy({ it.first },{ it.second })

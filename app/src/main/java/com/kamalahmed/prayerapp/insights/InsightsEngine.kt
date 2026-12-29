@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.insights
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.nafl.NaflDefaults
 import com.kamalahmed.prayerapp.nafl.NaflItem
@@ -33,7 +35,7 @@ data class TrendPoint(val label: String, val value: Int)
 data class Scorecard(val id: String, val title: String, val value: String, val unit: String, val delta: Int?, val deltaUnit: String, val steady: Boolean, val trend: List<Int>, val health: Health, val note: String)
 /** [now]/[before]/[total]/[item] are the raw facts behind the text, so the UI can word it from string resources. */
 data class Suggestion(val id: String, val title: String, val body: String, val action: CoachAction?, val actionLabel: String?, val prayer: Prayer? = null,
-    val now: Int = 0, val before: Int = 0, val total: Int = 0, val item: String? = null, val flag: Boolean = false)
+    val now: Int = 0, val before: Int = 0, val total: Int = 0, val item: String? = null, val flag: Boolean = false, val itemId: String? = null)
 enum class Praise { WELCOME, STARTING, ALL, STRONG, SOME }
 enum class BestArea { QADA, QURAN, SUNNAH }
 data class Coach(val praise: String, val suggestions: List<Suggestion>, val quote: String, val quoteSource: String,
@@ -195,10 +197,10 @@ object InsightsEngine {
         )
 
         // ---- Trends ----
-        val dayLabel = { d: LocalDate -> d.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()) }
+        val dayLabel = { d: LocalDate -> d.dayOfWeek.getDisplayName(TextStyle.SHORT, L.locale) }
         val dailyOnTime = week.days.map { TrendPoint(dayLabel(it.date), it.fard.onTime) }
         val dailyQuran = week.days.map { TrendPoint(dayLabel(it.date), it.quranPages.toInt().coerceAtLeast(if (it.quran) 1 else 0)) }
-        val weekLabel = { r: WorshipReport -> "${r.start.dayOfMonth} ${r.start.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())}" }
+        val weekLabel = { r: WorshipReport -> "${r.start.dayOfMonth} ${r.start.month.getDisplayName(TextStyle.SHORT, L.locale)}" }
         val weeklyOnTime = weeks.reversed().map { TrendPoint(weekLabel(it), it.fard.onTime) }
         val weeklySunnah = weeks.reversed().map { TrendPoint(weekLabel(it), it.sunnah) }
 
@@ -302,7 +304,7 @@ object InsightsEngine {
             add(Suggestion("sunnah", if (missedSunnah != null) "Return to the ${missedSunnah.name.lowercase()} Sunnah" else "Return to your Sunnah",
                 "Sunnah rakaat fell from ${prev.sunnah} to ${week.sunnah}. " +
                     if (linked != null && linked == weakest?.prayer) "It was missed on the same days as late ${linked.displayName}. Fix one and you fix both." else "Pray it right beside the fard, before you get up.",
-                CoachAction.NAFL, "Open Nafl", linked, week.sunnah, prev.sunnah, item = missedSunnah?.name, flag = linked != null && linked == weakest?.prayer))
+                CoachAction.NAFL, "Open Nafl", linked, week.sunnah, prev.sunnah, item = missedSunnah?.name, flag = linked != null && linked == weakest?.prayer, itemId = missedSunnah?.id))
         }
         if (weeks.drop(1).any { it.dhikr > 0 } && week.days.count { it.dhikr > 0 } <= 3) add(Suggestion("dhikr", "Keep a small daily dhikr",
             "Even 33 SubhanAllah after one prayer keeps the habit alive.", CoachAction.NAFL, "Open counters"))
@@ -335,6 +337,6 @@ object InsightsEngine {
     }
 
     fun pct(n: Int, d: Int) = if (d == 0) 0 else (n * 100.0 / d).roundToInt()
-    fun fmt(n: Long) = "%,d".format(Locale.getDefault(), n)
-    fun fmt(n: Int) = "%,d".format(Locale.getDefault(), n)
+    fun fmt(n: Long) = "%,d".format(L.locale, n)
+    fun fmt(n: Int) = "%,d".format(L.locale, n)
 }

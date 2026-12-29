@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.backup
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
@@ -26,37 +29,37 @@ class BackupViewModel @Inject constructor(private val app: Application,private v
     val state=MutableStateFlow(BackupUi())
     private var pending: String?=null
     init { refresh() }
-    private fun task(label: String="Working…",block: suspend () -> Unit) {
+    private fun task(label: String=L.s(R.string.backup_working),block: suspend () -> Unit) {
         if(state.value.busy) return
         state.value=state.value.copy(busy=true,message=null,error=false,operation=label)
         viewModelScope.launch {
             try { block() } catch(e: kotlinx.coroutines.CancellationException) { throw e } catch(e: Exception) {
                 com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal("Backup","Operation failed",e)
-                state.value=state.value.copy(message="Backup operation failed: ${e.message ?: "please try again"}",error=true)
+                state.value=state.value.copy(message=L.s(R.string.backup_backup_operation_failed, (e.message ?: L.s(R.string.backup_please_try_again)).toString()),error=true)
             } finally { state.value=state.value.copy(busy=false,operation=null) }
         }
     }
-    fun pickerError(e: Exception) { state.value=state.value.copy(message="Could not open document picker: ${e.message}",error=true) }
+    fun pickerError(e: Exception) { state.value=state.value.copy(message=L.s(R.string.backup_could_not_open_document_picker, e.message.toString()),error=true) }
     fun refresh() = task {
         val files=withContext(Dispatchers.IO) { repo.snapshots() }
         val error=app.getSharedPreferences("backup_metadata",Application.MODE_PRIVATE).getString("last_error",null)
         state.value=state.value.copy(snapshots=files,lastBackup=repo.lastBackup,folder=repo.folder,status=withContext(Dispatchers.IO) { repo.status() },message=error,error=error!=null)
     }
-    fun export(uri: Uri, snapshot: File?=null)=task("Exporting backup…") {
+    fun export(uri: Uri, snapshot: File?=null)=task(L.s(R.string.backup_exporting_backup)) {
         withContext(Dispatchers.IO) {
             val text=if(snapshot==null) repo.exportJson() else snapshot.readText()
-            app.contentResolver.openOutputStream(uri,"wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)); it.flush() } ?: error("Cannot write selected document")
+            app.contentResolver.openOutputStream(uri,"wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)); it.flush() } ?: error(L.s(R.string.backup_cannot_write_selected_document))
             repo.markExported()
         }
-        state.value=state.value.copy(lastBackup=repo.lastBackup,message="Backup exported successfully. Keep this personal file somewhere safe.")
+        state.value=state.value.copy(lastBackup=repo.lastBackup,message=L.s(R.string.backup_backup_exported_successfully_keep_this))
     }
     private fun readLimited(input: java.io.InputStream): String = input.use {
         val out=ByteArrayOutputStream(); val buffer=ByteArray(8192)
-        while(true) { val n=it.read(buffer); if(n<0) break; require(out.size()+n<=BackupCodec.MAX_BYTES) { "Backup exceeds 32 MB" }; out.write(buffer,0,n) }
+        while(true) { val n=it.read(buffer); if(n<0) break; require(out.size()+n<=BackupCodec.MAX_BYTES) { L.s(R.string.backup_codec_backup_exceeds_32_mb) }; out.write(buffer,0,n) }
         out.toString(Charsets.UTF_8.name())
     }
-    fun open(uri: Uri)=task("Reading and validating backup…") {
-        val text=withContext(Dispatchers.IO) { readLimited(app.contentResolver.openInputStream(uri) ?: error("Cannot read selected document")) }
+    fun open(uri: Uri)=task(L.s(R.string.backup_reading_and_validating_backup)) {
+        val text=withContext(Dispatchers.IO) { readLimited(app.contentResolver.openInputStream(uri) ?: error(L.s(R.string.backup_cannot_read_selected_document))) }
         val summary=withContext(Dispatchers.Default) { repo.preview(text) }
         pending=text; state.value=state.value.copy(preview=summary)
     }
@@ -66,10 +69,10 @@ class BackupViewModel @Inject constructor(private val app: Application,private v
         pending=text; state.value=state.value.copy(preview=summary)
     }
     fun dismissPreview() { if(!state.value.busy) { pending=null; state.value=state.value.copy(preview=null) } }
-    fun restore(mode: RestoreMode)=task("Saving recovery point and restoring…") {
+    fun restore(mode: RestoreMode)=task(L.s(R.string.backup_saving_recovery_point_and_restoring)) {
         // An accepted restore must also finish alarm/widget reconciliation if navigation clears this VM.
         withContext(kotlinx.coroutines.NonCancellable) {
-            val text=pending ?: error("Select a backup first")
+            val text=pending ?: error(L.s(R.string.backup_select_a_backup_first))
             val oldIds=withContext(Dispatchers.IO) { db.nafl().reminders().map { it.id } }
             repo.restore(text,mode)
             pending=null
@@ -84,20 +87,20 @@ class BackupViewModel @Inject constructor(private val app: Application,private v
                 try { WidgetUpdater.updateAll(app) } catch(e: Exception) { warning=true }
             }
             state.value=state.value.copy(preview=null,snapshots=withContext(Dispatchers.IO) { repo.snapshots() },lastBackup=repo.lastBackup,status=withContext(Dispatchers.IO) { repo.status() },error=warning,
-                message=if(warning) "Data restored. Some reminders/widgets need a refresh; open their settings." else "Data restored; alarms rescheduled and widgets refreshed.")
+                message=if(warning) L.s(R.string.backup_data_restored_some_reminders_widgets) else L.s(R.string.backup_data_restored_alarms_rescheduled_and))
         }
     }
     private suspend fun takeSnapshot() {
         val receipt=repo.snapshotWithReceipt()
-        val message=if(receipt.folderError!=null) "Saved in 1 location · on this phone. Folder copy failed: ${receipt.folderError}"
-            else "Saved in ${receipt.locations} ${if(receipt.locations==1) "location · on this phone" else "locations · this phone + chosen folder"}."
+        val message=if(receipt.folderError!=null) L.s(R.string.backup_saved_in_1_location_on, L.arg(receipt.folderError))
+            else L.s(if (receipt.locations == 1) R.string.backup_saved_one else R.string.backup_saved_many, L.n(receipt.locations))
         state.value=state.value.copy(snapshots=withContext(Dispatchers.IO) { repo.snapshots() },lastBackup=repo.lastBackup,
             folder=repo.folder,status=withContext(Dispatchers.IO) { repo.status() },message=message,error=receipt.folderError!=null)
     }
-    fun snapshotNow()=task("Saving and verifying snapshot…") { takeSnapshot() }
-    fun chooseFolder(uri: Uri?)=task(if(uri==null) "Disabling folder export…" else "Saving and verifying both copies…") {
+    fun snapshotNow()=task(L.s(R.string.backup_saving_and_verifying_snapshot)) { takeSnapshot() }
+    fun chooseFolder(uri: Uri?)=task(if(uri==null) L.s(R.string.backup_disabling_folder_export) else L.s(R.string.backup_saving_and_verifying_both_copies)) {
         withContext(Dispatchers.IO) { repo.setFolder(uri) }
         state.value=state.value.copy(folder=repo.folder,status=withContext(Dispatchers.IO) { repo.status() })
-        if(uri!=null) takeSnapshot() else state.value=state.value.copy(message="Folder auto-export disabled. Phone snapshots remain enabled.")
+        if(uri!=null) takeSnapshot() else state.value=state.value.copy(message=L.s(R.string.backup_folder_auto_export_disabled_phone))
     }
 }

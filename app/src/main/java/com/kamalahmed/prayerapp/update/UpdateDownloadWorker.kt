@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.os.Build
@@ -21,8 +23,8 @@ class UpdateDownloadWorker @AssistedInject constructor(@Assisted ctx: Context,@A
     private fun foreground(s: UpdateState.Downloading?): ForegroundInfo {
         UpdateWorker.createChannel(applicationContext)
         val n = NotificationCompat.Builder(applicationContext,UpdateWorker.CHANNEL).setSmallIcon(R.drawable.ic_stat_update)
-            .setContentTitle("Downloading prayer app update")
-            .setContentText(s?.let { "${(it.fraction*100).toInt()}% · ${it.bytes/1024} / ${it.total/1024} KB" } ?: "Preparing verified download…")
+            .setContentTitle(L.s(R.string.update_download_worker_downloading_prayer_app_up))
+            .setContentText(s?.let { L.s(R.string.update_download_worker_kb, L.arg((it.fraction*100).toInt()), L.arg(it.bytes/1024), L.arg(it.total/1024)) } ?: L.s(R.string.update_download_worker_preparing_verified_downlo))
             .setOnlyAlertOnce(true).setOngoing(true).setProgress(100,s?.let { (it.fraction*100).toInt() } ?: 0,s == null || s.total <= 0)
             .build()
         return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(7002,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(7002,n)
@@ -43,7 +45,7 @@ class UpdateDownloadWorker @AssistedInject constructor(@Assisted ctx: Context,@A
                 }
             } finally { progress.cancelAndJoin() }
         } ?: run {
-            manager.downloadFailed("Android couldn't start the background download. Open the app and tap Update to retry.")
+            manager.downloadFailed(L.s(R.string.update_download_worker_android_couldn_t_start_th))
             Result.failure()
         }
     }

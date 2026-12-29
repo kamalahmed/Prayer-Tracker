@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.widget
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.Context
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -34,7 +37,7 @@ class WidgetStyleStore @Inject constructor(@ApplicationContext private val conte
     suspend fun backupExport() = com.kamalahmed.prayerapp.backup.PreferenceJson.encode(context.widgetStyles.data.first())
     fun validateBackup(obj: org.json.JSONObject) {
         com.kamalahmed.prayerapp.backup.PreferenceJson.decode(obj).asMap().forEach { (k,v) ->
-            require(k.name.matches(Regex("w[0-9]+")) && v is String && v.length <= 4096) { "Invalid widget style" }
+            require(k.name.matches(Regex("w[0-9]+")) && v is String && v.length <= 4096) { L.s(R.string.backup_invalid_widget_style) }
         }
     }
     suspend fun backupRestore(obj: org.json.JSONObject, merge: Boolean) {

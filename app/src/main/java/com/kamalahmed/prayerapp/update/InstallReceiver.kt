@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -28,10 +31,10 @@ class InstallReceiver : BroadcastReceiver() {
                     if (Build.VERSION.SDK_INT < 33 || androidx.core.content.ContextCompat.checkSelfPermission(context,android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
                         androidx.core.app.NotificationManagerCompat.from(context).notify(7001,
                         androidx.core.app.NotificationCompat.Builder(context,UpdateWorker.CHANNEL).setSmallIcon(com.kamalahmed.prayerapp.R.drawable.ic_stat_update)
-                            .setContentTitle("Confirm prayer app update").setContentText("Tap Update to finish in Android's installer")
-                            .setContentIntent(open).addAction(0,"Update",open).setAutoCancel(true).build())
+                            .setContentTitle(L.s(R.string.install_receiver_confirm_prayer_app_update)).setContentText(L.s(R.string.install_receiver_tap_update_to_finish_in))
+                            .setContentIntent(open).addAction(0,L.s(R.string.install_receiver_update),open).setAutoCancel(true).build())
                     }
-                } else manager.onInstallStatus(PackageInstaller.STATUS_FAILURE,"Installer confirmation was missing")
+                } else manager.onInstallStatus(PackageInstaller.STATUS_FAILURE,L.s(R.string.install_receiver_installer_confirmation_was_miss))
             } else manager.onInstallStatus(status,intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
         }
     }

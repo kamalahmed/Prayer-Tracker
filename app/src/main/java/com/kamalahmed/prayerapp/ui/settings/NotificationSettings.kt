@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.settings
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.Activity
 import android.content.Intent
 import android.media.RingtoneManager
@@ -60,9 +63,9 @@ fun NotificationSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onSoun
     val st = s ?: return
     val ctx = LocalContext.current
     var fullScreenPrompt by remember { mutableStateOf(false) }
-    SubScreen("Notifications & Adhan", onBack) {
+    SubScreen(L.s(R.string.notification_notifications_adhan), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            SectionHeader("Per prayer")
+            SectionHeader(L.s(R.string.notification_per_prayer))
             CardGroup {
                 Prayer.entries.forEachIndexed { i, p ->
                     var open by remember { mutableStateOf(false) }
@@ -79,26 +82,26 @@ fun NotificationSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onSoun
                     if (i < Prayer.entries.lastIndex) RowDivider()
                 }
             }
-            SectionHeader("Adhan sound")
+            SectionHeader(L.s(R.string.notification_adhan_sound))
             CardGroup {
-                ListRow("Sound", subtitle = st.soundName, onClick = onSound)
+                ListRow(L.s(R.string.notification_sound), subtitle = Sounds.displayName(st.soundName), onClick = onSound)
                 RowDivider()
-                SwitchRow("Show full-screen notification", st.fullScreenAlarm, "Lock-screen alarm with Stop / Snooze") { on ->
+                SwitchRow(L.s(R.string.notification_show_full_screen_notification), st.fullScreenAlarm, L.s(R.string.notification_lock_screen_alarm_with_stop)) { on ->
                     vm.update { it.copy(fullScreenAlarm = on) }
                     if (on && !AdhanService.canUseFullScreen(ctx)) fullScreenPrompt = true
                 }
                 RowDivider()
-                StepperRow("Snooze", "${st.snoozeMinutes} min",
+                StepperRow(L.s(R.string.alarm_activity_snooze), L.s(R.string.iqamah_min, L.arg(st.snoozeMinutes)),
                     onMinus = { vm.update { it.copy(snoozeMinutes = (it.snoozeMinutes - 1).coerceAtLeast(1)) } },
                     onPlus = { vm.update { it.copy(snoozeMinutes = (it.snoozeMinutes + 1).coerceAtMost(60)) } })
                 RowDivider()
-                SwitchRow("Vibrate", st.vibrate) { on -> vm.update { it.copy(vibrate = on) } }
+                SwitchRow(L.s(R.string.notification_vibrate), st.vibrate) { on -> vm.update { it.copy(vibrate = on) } }
                 RowDivider()
-                SwitchRow("Adhan dua", st.adhanDua, "Show the dua after the adhan finishes") { on -> vm.update { it.copy(adhanDua = on) } }
+                SwitchRow(L.s(R.string.notification_adhan_dua), st.adhanDua, L.s(R.string.notification_show_the_dua_after_the)) { on -> vm.update { it.copy(adhanDua = on) } }
             }
-            SectionHeader("Reminders")
+            SectionHeader(L.s(R.string.sec_reminders))
             CardGroup {
-                StepperRow("Pre-prayer reminder", if (st.preReminderMinutes == 0) "off" else "${st.preReminderMinutes} min before",
+                StepperRow(L.s(R.string.notification_pre_prayer_reminder), if (st.preReminderMinutes == 0) L.s(R.string.off_lower) else L.s(R.string.iqamah_min_before, L.arg(st.preReminderMinutes)),
                     onMinus = { vm.update { it.copy(preReminderMinutes = (it.preReminderMinutes - 5).coerceAtLeast(0)) } },
                     onPlus = { vm.update { it.copy(preReminderMinutes = (it.preReminderMinutes + 5).coerceAtMost(60)) } })
             }
@@ -108,17 +111,16 @@ fun NotificationSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onSoun
     if (fullScreenPrompt) {
         AlertDialog(
             onDismissRequest = { fullScreenPrompt = false },
-            title = { Text("Allow full-screen alarms") },
+            title = { Text(L.s(R.string.notification_allow_full_screen_alarms)) },
             text = {
                 Text(
-                    "Android 14+ requires you to allow \"Full-screen notifications\" for Prayer App so the adhan can show on the lock screen. " +
-                        "On the next screen, turn on the switch for Prayer App, then come back.",
+                    L.s(R.string.notification_android_14_requires_you_to),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { fullScreenPrompt = false; SystemStatus.open(ctx, SystemStatus.fullScreenSettings(ctx)) }) { Text("Open settings") }
+                TextButton(onClick = { fullScreenPrompt = false; SystemStatus.open(ctx, SystemStatus.fullScreenSettings(ctx)) }) { Text(L.s(R.string.notification_open_settings)) }
             },
-            dismissButton = { TextButton(onClick = { fullScreenPrompt = false }) { Text("Later") } },
+            dismissButton = { TextButton(onClick = { fullScreenPrompt = false }) { Text(L.s(R.string.notification_later)) } },
         )
     }
 }
@@ -143,66 +145,65 @@ fun SoundSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
         if (uri != null) vm.importCustom(uri)
     }
 
-    SubScreen("Adhan sound", onBack) {
+    SubScreen(L.s(R.string.notification_adhan_sound), onBack) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            SectionHeader("Built-in")
+            SectionHeader(L.s(R.string.notification_built_in))
             CardGroup {
                 Sounds.bundled.forEachIndexed { i, b ->
                     val selected = st.soundSource == SoundSource.BUNDLED && st.bundledSound == b.id
                     ListRow(b.label, onClick = {
-                        vm.update { it.copy(soundSource = SoundSource.BUNDLED, bundledSound = b.id, fajrBundledSound = b.id, soundName = b.label) }
+                        vm.update { it.copy(soundSource = SoundSource.BUNDLED, bundledSound = b.id, fajrBundledSound = b.id, soundName = b.stored) }
                     }, showChevron = false) { RadioButton(selected = selected, onClick = null) }
                     if (i < Sounds.bundled.lastIndex) RowDivider()
                 }
             }
-            SectionHeader("Your sounds")
+            SectionHeader(L.s(R.string.notification_your_sounds))
             CardGroup {
                 ListRow(
-                    "System ringtone / alarm…",
-                    subtitle = if (st.soundSource == SoundSource.RINGTONE) st.soundName else "Pick any ringtone, alarm or notification sound",
+                    L.s(R.string.notification_system_ringtone_alarm),
+                    subtitle = if (st.soundSource == SoundSource.RINGTONE) Sounds.displayName(st.soundName) else L.s(R.string.notification_pick_any_ringtone_alarm_or),
                     onClick = {
                         ringtoneLauncher.launch(Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
                             putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALL)
                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "Adhan sound")
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, L.s(R.string.notification_adhan_sound))
                             if (st.soundSource == SoundSource.RINGTONE) putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, st.soundUri?.let(Uri::parse))
                         })
                     },
                 ) { RadioButton(selected = st.soundSource == SoundSource.RINGTONE, onClick = null) }
                 RowDivider()
                 ListRow(
-                    "Custom audio file…",
-                    subtitle = if (st.soundSource == SoundSource.CUSTOM_FILE) st.soundName else "MP3, OGG, M4A, WAV from your files",
+                    L.s(R.string.notification_custom_audio_file),
+                    subtitle = if (st.soundSource == SoundSource.CUSTOM_FILE) Sounds.displayName(st.soundName) else L.s(R.string.notification_mp3_ogg_m4a_wav_from),
                     onClick = { fileLauncher.launch(arrayOf("audio/*")) },
                 ) { RadioButton(selected = st.soundSource == SoundSource.CUSTOM_FILE, onClick = null) }
             }
-            SectionHeader("Playback")
+            SectionHeader(L.s(R.string.notification_playback))
             CardGroup {
-                SliderRow("Maximum play time", st.maxPlaySeconds.toFloat(), 15f..900f, formatDuration(st.maxPlaySeconds), onChange = { v ->
+                SliderRow(L.s(R.string.notification_maximum_play_time), st.maxPlaySeconds.toFloat(), 15f..900f, formatDuration(st.maxPlaySeconds), onChange = { v ->
                     vm.update { it.copy(maxPlaySeconds = (v / 15).toInt() * 15) }
                 })
                 RowDivider()
-                SwitchRow("Loop until stopped / max time", st.loopSound) { on -> vm.update { it.copy(loopSound = on) } }
+                SwitchRow(L.s(R.string.notification_loop_until_stopped_max_time), st.loopSound) { on -> vm.update { it.copy(loopSound = on) } }
                 RowDivider()
-                SwitchRow("Use alarm volume", st.useAlarmStream, if (st.useAlarmStream) "Plays even when the phone is on silent" else "Uses media volume") { on ->
+                SwitchRow(L.s(R.string.notification_use_alarm_volume), st.useAlarmStream, if (st.useAlarmStream) L.s(R.string.notification_plays_even_when_the_phone) else L.s(R.string.notification_uses_media_volume)) { on ->
                     vm.update { it.copy(useAlarmStream = on) }
                 }
                 RowDivider()
-                SliderRow("Volume", st.volumePercent.toFloat(), 10f..100f, "${st.volumePercent}%", onChange = { v ->
+                SliderRow(L.s(R.string.iqamah_volume), st.volumePercent.toFloat(), 10f..100f, L.digits("${st.volumePercent}%"), onChange = { v ->
                     vm.update { it.copy(volumePercent = v.toInt()) }
                 })
             }
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (playing != null) {
-                    Button(onClick = vm::stopPreview) { Icon(Icons.Filled.Stop, null); Text(" Stop preview") }
+                    Button(onClick = vm::stopPreview) { Icon(Icons.Filled.Stop, null); Text(L.s(R.string.notification_stop_preview)) }
                 } else {
-                    Button(onClick = vm::preview) { Icon(Icons.Filled.PlayArrow, null); Text(" Play preview") }
+                    Button(onClick = vm::preview) { Icon(Icons.Filled.PlayArrow, null); Text(L.s(R.string.notification_play_preview)) }
                 }
             }
             Text(
-                "The adhan is played by a foreground service, so the full recording plays (up to the maximum time), " +
-                    "not a short notification clip. Preview is limited to 30 seconds.",
+                L.s(R.string.notification_the_adhan_is_played_by),
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
@@ -212,7 +213,7 @@ fun SoundSettingsScreen(vm: SettingsViewModel, onBack: () -> Unit) {
 }
 
 fun formatDuration(sec: Int): String = when {
-    sec < 60 -> "$sec s"
-    sec % 60 == 0 -> "${sec / 60} min"
-    else -> "${sec / 60} min ${sec % 60} s"
+    sec < 60 -> L.s(R.string.iqamah_s, L.arg(sec))
+    sec % 60 == 0 -> L.s(R.string.iqamah_min, L.arg(sec / 60))
+    else -> L.s(R.string.notification_min_s, L.arg(sec / 60), L.arg(sec % 60))
 }

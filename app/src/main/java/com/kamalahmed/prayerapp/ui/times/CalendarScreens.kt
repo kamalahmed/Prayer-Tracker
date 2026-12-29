@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.times
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,16 +49,16 @@ fun MonthlyCalendarScreen(onBack: () -> Unit, vm: TimesViewModel = hiltViewModel
     val month by vm.month.collectAsStateWithLifecycle()
     val s = st ?: return
     val today = LocalDate.now()
-    SubScreen("Monthly Calendar", onBack) {
+    SubScreen(L.s(R.string.calendar_monthly_calendar), onBack) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.month.value = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous month") }
+            IconButton(onClick = { vm.month.value = month.minusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, L.s(R.string.calendar_previous_month)) }
             Text(
-                month.format(DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())),
+                month.format(L.formatter("MMMM yyyy")),
                 color = Gold, fontSize = 20.sp, modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
             )
-            IconButton(onClick = { vm.month.value = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next month") }
+            IconButton(onClick = { vm.month.value = month.plusMonths(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, L.s(R.string.calendar_next_month)) }
         }
-        val cols = listOf("Day") + Prayer.entries.map { it.abbr }
+        val cols = listOf(L.s(R.string.range_day)) + Prayer.entries.map { it.abbr }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
             cols.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center) }
         }
@@ -71,8 +75,8 @@ fun MonthlyCalendarScreen(onBack: () -> Unit, vm: TimesViewModel = hiltViewModel
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("$d", fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal)
-                        Text("${h.day}/${h.month}", style = MaterialTheme.typography.labelMedium, color = Gold)
+                        Text(L.digits("$d"), fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal)
+                        Text(L.digits("${h.day}/${h.month}"), style = MaterialTheme.typography.labelMedium, color = Gold)
                     }
                     Prayer.entries.forEach { p ->
                         Text(
@@ -91,9 +95,9 @@ fun HolidaysScreen(onBack: () -> Unit, vm: TimesViewModel = hiltViewModel()) {
     val st by vm.state.collectAsStateWithLifecycle()
     val s = st ?: return
     val today = LocalDate.now()
-    SubScreen("Islamic Holidays", onBack) {
+    SubScreen(L.s(R.string.calendar_islamic_holidays), onBack) {
         Text(
-            "Dates use the Umm al-Qura calendar${if (s.settings.hijriAdjust != 0) " adjusted by ${s.settings.hijriAdjust} day(s)" else ""}; local moon sighting may differ by a day.",
+            if (s.settings.hijriAdjust != 0) L.s(R.string.holidays_note_adjusted, L.n(s.settings.hijriAdjust)) else L.s(R.string.holidays_note),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
         )
@@ -104,9 +108,9 @@ fun HolidaysScreen(onBack: () -> Unit, vm: TimesViewModel = hiltViewModel()) {
                         val days = ChronoUnit.DAYS.between(today, h.date)
                         ListRow(
                             h.holiday.name,
-                            subtitle = "${h.date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault()))} · ${h.hijri.day} ${h.hijri.monthName} ${h.hijri.year}",
+                            subtitle = "${h.date.format(L.formatter("EEE, d MMM yyyy"))} · ${L.n(h.hijri.day)} ${h.hijri.monthName} ${L.n(h.hijri.year)}",
                         ) {
-                            Text(if (days == 0L) "Today" else "in $days d", color = Gold)
+                            Text(if (days == 0L) L.s(R.string.history_today) else L.s(R.string.calendar_in_d, L.arg(days)), color = Gold)
                         }
                         if (i < s.holidays.lastIndex) RowDivider()
                     }

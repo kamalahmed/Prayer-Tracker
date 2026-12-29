@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.update
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -107,14 +110,14 @@ class UpdateManager @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: RateLimitException) {
-            UpdateState.Error(e.message ?: "GitHub rate limit reached")
+            UpdateState.Error(e.message ?: L.s(R.string.update_manager_github_rate_limit_reached))
         } catch (e: UnknownHostException) {
-            UpdateState.Error("You're offline. Check your connection and try again.")
+            UpdateState.Error(L.s(R.string.update_manager_you_re_offline_check_your))
         } catch (e: IOException) {
-            UpdateState.Error("Couldn't reach GitHub (${e.message ?: e.javaClass.simpleName}).")
+            UpdateState.Error(L.s(R.string.update_manager_couldn_t_reach_github, (e.message ?: e.javaClass.simpleName).toString()))
         } catch (e: Exception) {
             com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal(TAG, "Release info unreadable", e)
-            UpdateState.Error("Couldn't read release info.")
+            UpdateState.Error(L.s(R.string.update_manager_couldn_t_read_release_info))
         }
         // A transient offline/rate-limit error must not erase a previously discovered update.
         val visible = if (result is UpdateState.Error && busy is UpdateState.Available) busy else result
@@ -144,7 +147,7 @@ class UpdateManager @Inject constructor(
                     UpdateDownloadWorker.enqueue(ctx)
                 } catch (e: Exception) {
                     prefs.acceptedJson = null
-                    _state.value = UpdateState.Error("Couldn't start background download. Tap Update to retry.",rel)
+                    _state.value = UpdateState.Error(L.s(R.string.update_manager_couldn_t_start_background_downloa),rel)
                     com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal(TAG,"enqueue download",e)
                 }
             }
@@ -179,7 +182,7 @@ class UpdateManager @Inject constructor(
         catch (e: Exception) {
             com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal(TAG,"download",e)
             val retry = e is UnknownHostException || e is java.net.SocketTimeoutException || e is java.net.SocketException
-            _state.value = UpdateState.Error(if (retry) "Download paused by the network; it will retry when connected." else e.message ?: "Download failed. Tap Update to retry.",rel,retry)
+            _state.value = UpdateState.Error(if (retry) L.s(R.string.update_manager_download_paused_by_the_network) else e.message ?: L.s(R.string.update_manager_download_failed_tap_update_to),rel,retry)
         }
         _state.value
     }
@@ -204,18 +207,18 @@ class UpdateManager @Inject constructor(
                     prefs.saveReleases(body, conn.getHeaderField("ETag"))
                     return body
                 }
-                HttpURLConnection.HTTP_NOT_MODIFIED -> return prefs.cachedReleasesJson() ?: throw IOException("empty cache")
+                HttpURLConnection.HTTP_NOT_MODIFIED -> return prefs.cachedReleasesJson() ?: throw IOException(L.s(R.string.update_manager_empty_cache))
                 403, 429 -> {
                     val remaining = conn.getHeaderField("x-ratelimit-remaining")
                     val reset = conn.getHeaderField("x-ratelimit-reset")?.toLongOrNull()
                     if (code == 429 || remaining == "0") {
                         val mins = reset?.let { ((it * 1000 - System.currentTimeMillis()) / 60_000).coerceAtLeast(1) }
-                        throw RateLimitException("GitHub rate limit reached. Try again" + (mins?.let { " in about $it min." } ?: " later."))
+                        throw RateLimitException(mins?.let { L.s(R.string.update_rate_limit_in, L.n(it)) } ?: L.s(R.string.update_rate_limit_later))
                     }
-                    throw IOException("HTTP $code")
+                    throw IOException(L.s(R.string.update_manager_http, L.arg(code)))
                 }
-                404 -> throw IOException("no releases published yet")
-                else -> throw IOException("HTTP $code")
+                404 -> throw IOException(L.s(R.string.update_manager_no_releases_published_yet))
+                else -> throw IOException(L.s(R.string.update_manager_http, L.arg(code)))
             }
         } finally {
             conn.disconnect()
@@ -262,8 +265,8 @@ class UpdateManager @Inject constructor(
         // Clear stale APKs from older releases.
         updatesDir().listFiles()?.filter { !it.name.startsWith(out.name) }?.forEach { it.delete() }
         val part = File(updatesDir(), out.name + ".part")
-        if (!UpdateSecurity.isTrustedUrl(asset.url)) throw IOException("Refusing to download from an untrusted address.")
-        if (asset.size > UpdateSecurity.MAX_APK_BYTES) throw IOException("The update file is unexpectedly large. Not downloading.")
+        if (!UpdateSecurity.isTrustedUrl(asset.url)) throw IOException(L.s(R.string.update_manager_refusing_to_download_from_an))
+        if (asset.size > UpdateSecurity.MAX_APK_BYTES) throw IOException(L.s(R.string.update_manager_the_update_file_is_unexpectedly_2))
         val shaFromAsset = rel.sha256Asset?.takeIf { UpdateSecurity.isTrustedUrl(it.url) }?.let { a ->
             runCatching { fetchText(a.url) }
                 .onFailure { com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal(TAG, "SHA-256 asset fetch failed, using release notes", it) }
@@ -282,12 +285,12 @@ class UpdateManager @Inject constructor(
         try {
             val code = conn.responseCode
             // After redirects (github.com -> objects.githubusercontent.com) the final address must still be trusted HTTPS.
-            if (!UpdateSecurity.isTrustedUrl(conn.url.toString())) throw IOException("Download was redirected to an untrusted address.")
+            if (!UpdateSecurity.isTrustedUrl(conn.url.toString())) throw IOException(L.s(R.string.update_manager_download_was_redirected_to_an))
             val append = when (code) {
                 HttpURLConnection.HTTP_PARTIAL -> true
                 HttpURLConnection.HTTP_OK -> { existing = 0; false }
-                416 -> { part.delete(); throw IOException("Download restarted, please try again") }
-                else -> throw IOException("Download failed (HTTP $code)")
+                416 -> { part.delete(); throw IOException(L.s(R.string.update_manager_download_restarted_please_try_aga)) }
+                else -> throw IOException(L.s(R.string.update_manager_download_failed_http, L.arg(code)))
             }
             val total = asset.size.takeIf { it > 0 } ?: (existing + conn.contentLengthLong)
             var bytes = existing
@@ -302,7 +305,7 @@ class UpdateManager @Inject constructor(
                         if (n < 0) break
                         os.write(buf, 0, n)
                         bytes += n
-                        if (bytes > UpdateSecurity.MAX_APK_BYTES) throw IOException("The update file is unexpectedly large. Download stopped.")
+                        if (bytes > UpdateSecurity.MAX_APK_BYTES) throw IOException(L.s(R.string.update_manager_the_update_file_is_unexpectedly))
                         val now = System.currentTimeMillis()
                         if (now - lastEmit > 150) { lastEmit = now; _state.value = UpdateState.Downloading(rel, bytes, total) }
                     }
@@ -313,19 +316,19 @@ class UpdateManager @Inject constructor(
         }
         if (asset.size > 0 && part.length() != asset.size) {
             part.delete()
-            throw IOException("Size mismatch (got ${part.length()} of ${asset.size} bytes). Please retry.")
+            throw IOException(L.s(R.string.update_manager_size_mismatch_got_of_bytes, L.arg(part.length()), L.arg(asset.size)))
         }
         val actual = sha256(part)
         if (!actual.equals(expectedSha, true)) {
             part.delete()
-            throw IOException("Checksum mismatch: the download is corrupt or was tampered with.")
+            throw IOException(L.s(R.string.update_manager_checksum_mismatch_the_download_is))
         }
         try { UpdateSecurity.verifyDownloadedApk(ctx, part) } catch (e: Exception) {
             part.delete()
-            throw IOException(e.message ?: "The downloaded APK failed verification.")
+            throw IOException(e.message ?: L.s(R.string.update_manager_the_downloaded_apk_failed_verific))
         }
         out.delete()
-        if (!part.renameTo(out)) throw IOException("Couldn't save the update")
+        if (!part.renameTo(out)) throw IOException(L.s(R.string.update_manager_couldn_t_save_the_update))
         prefs.verifiedApk = out.name
         prefs.verifiedHash = actual
         prefs.verifiedKey = rel.key
@@ -335,14 +338,14 @@ class UpdateManager @Inject constructor(
     private suspend fun currentCoroutineContextEnsureActive() = kotlin.coroutines.coroutineContext.ensureActive()
 
     private fun fetchText(url: String): String {
-        if (!UpdateSecurity.isTrustedUrl(url)) throw IOException("untrusted checksum URL")
+        if (!UpdateSecurity.isTrustedUrl(url)) throw IOException(L.s(R.string.update_manager_untrusted_checksum_url))
         val c = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000; readTimeout = 15_000; instanceFollowRedirects = true
             setRequestProperty("User-Agent", "PrayerApp/${BuildConfig.VERSION_NAME} (Android)")
         }
         try {
-            if (c.responseCode != 200) throw IOException("HTTP ${c.responseCode}")
-            if (!UpdateSecurity.isTrustedUrl(c.url.toString())) throw IOException("checksum redirected to an untrusted address")
+            if (c.responseCode != 200) throw IOException(L.s(R.string.update_manager_http, L.arg(c.responseCode)))
+            if (!UpdateSecurity.isTrustedUrl(c.url.toString())) throw IOException(L.s(R.string.update_manager_checksum_redirected_to_an_untrust))
             return c.inputStream.bufferedReader().use { it.readText().take(4096) }
         } finally { c.disconnect() }
     }
@@ -365,7 +368,7 @@ class UpdateManager @Inject constructor(
                 // Re-check right before installing (the file may have been downloaded by an older app version).
                 try {
                     val expectedHash = UpdateSecurity.requireSha(prefs.verifiedHash)
-                    if (prefs.verifiedKey != rel.key || !sha256(file).equals(expectedHash,true)) throw IOException("Checksum changed since download. Download the update again.")
+                    if (prefs.verifiedKey != rel.key || !sha256(file).equals(expectedHash,true)) throw IOException(L.s(R.string.update_manager_checksum_changed_since_download_d))
                     UpdateSecurity.verifyDownloadedApk(ctx,file)
                 } catch (e: Exception) {
                     // Do not leave a corrupt cached file in an endless Install -> failure loop.
@@ -393,7 +396,7 @@ class UpdateManager @Inject constructor(
                     session.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
                 }
             } catch (e: Exception) {
-                _state.value = UpdateState.Error("Install failed: ${e.message ?: e.javaClass.simpleName}", rel)
+                _state.value = UpdateState.Error(L.s(R.string.update_install_failed_detail, (e.message ?: e.javaClass.simpleName).toString()), rel)
             }
         }
     }
@@ -406,11 +409,11 @@ class UpdateManager @Inject constructor(
         _state.value = when (status) {
             PackageInstaller.STATUS_SUCCESS -> UpdateState.UpToDate
             PackageInstaller.STATUS_FAILURE_ABORTED ->
-                rel?.let { r -> downloadedFileFor(r)?.let { UpdateState.Downloaded(r, it) } } ?: UpdateState.Error("Install cancelled", rel)
+                rel?.let { r -> downloadedFileFor(r)?.let { UpdateState.Downloaded(r, it) } } ?: UpdateState.Error(L.s(R.string.update_manager_install_cancelled), rel)
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                UpdateState.Error("Install blocked: this update is signed with a different key. Uninstall the current app (e.g. a debug build) and install from GitHub once.", rel)
-            PackageInstaller.STATUS_FAILURE_STORAGE -> UpdateState.Error("Not enough storage to install the update.", rel)
-            else -> UpdateState.Error("Install failed" + (message?.let { ": $it" } ?: ""), rel)
+                UpdateState.Error(L.s(R.string.update_manager_install_blocked_this_update_is), rel)
+            PackageInstaller.STATUS_FAILURE_STORAGE -> UpdateState.Error(L.s(R.string.update_manager_not_enough_storage_to_install), rel)
+            else -> UpdateState.Error(message?.let { L.s(R.string.update_install_failed_detail, it) } ?: L.s(R.string.update_manager_install_failed), rel)
         }
     }
 

@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.common
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,8 +128,8 @@ fun SwitchRow(title: String, checked: Boolean, subtitle: String? = null, onChang
 fun StepperRow(title: String, valueText: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     ListRow(title, valueText, showChevron = false) {
         Row(Modifier.clip(RoundedCornerShape(10.dp)).background(CardHigh)) {
-            IconButton(onClick = onMinus) { Icon(Icons.Filled.Remove, contentDescription = "Decrease $title") }
-            IconButton(onClick = onPlus) { Icon(Icons.Filled.Add, contentDescription = "Increase $title") }
+            IconButton(onClick = onMinus) { Icon(Icons.Filled.Remove, contentDescription = L.s(R.string.components_decrease, L.arg(title))) }
+            IconButton(onClick = onPlus) { Icon(Icons.Filled.Add, contentDescription = L.s(R.string.components_increase, L.arg(title))) }
         }
     }
 }
@@ -135,7 +138,7 @@ fun StepperRow(title: String, valueText: String, onMinus: () -> Unit, onPlus: ()
 fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, valueText: String, steps: Int = 0, onChange: (Float) -> Unit) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).padding(end = 8.dp))
             Text(valueText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Slider(
@@ -154,7 +157,7 @@ fun SubScreen(title: String, onBack: () -> Unit, content: @Composable ColumnScop
         Column(Modifier.widthIn(max = 840.dp).fillMaxWidth()) {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                navigationIcon = { if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = L.s(R.string.backup_back)) } },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
             content()

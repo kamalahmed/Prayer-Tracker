@@ -1,5 +1,9 @@
 package com.kamalahmed.prayerapp.ui.times
 
+import com.kamalahmed.prayerapp.R
+
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -78,15 +82,15 @@ fun TimesScreen(
 
     val dayPane: @Composable ColumnScope.() -> Unit = {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous day") }
+            IconButton(onClick = { vm.shiftDay(-1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, L.s(R.string.times_previous_day)) }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    s.date.format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy", Locale.getDefault())),
+                    s.date.format(L.formatter("EEEE, d MMMM yyyy")),
                     color = Gold, fontSize = 22.sp, textAlign = TextAlign.Center,
                 )
-                Text("${s.hijri} · ${s.settings.cityName}", color = Gold, style = MaterialTheme.typography.bodyMedium)
+                Text(L.digits("${s.hijri} · ${com.kamalahmed.prayerapp.core.i18n.cityLabel(s.settings.cityName)}"), color = Gold, style = MaterialTheme.typography.bodyMedium)
             }
-            IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next day") }
+            IconButton(onClick = { vm.shiftDay(1) }) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, L.s(R.string.times_next_day)) }
         }
         CardGroup {
             Prayer.entries.forEachIndexed { i, p ->
@@ -101,7 +105,7 @@ fun TimesScreen(
                         Text(TimeFormat.time(s.day[p], use24), color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (s.settings.iqamaEnabled && p.isPrayer) {
                             Text(
-                                "Iqamah " + (com.kamalahmed.prayerapp.alarm.Iqamah.time(s.settings,p,s.day[p])?.let { TimeFormat.time(it,use24) } ?: "—"),
+                                L.s(R.string.iqamah_value, com.kamalahmed.prayerapp.alarm.Iqamah.time(s.settings,p,s.day[p])?.let { TimeFormat.time(it,use24) } ?: "—"),
                                 style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary,
                             )
                         }
@@ -109,39 +113,39 @@ fun TimesScreen(
                 }
                 RowDivider()
             }
-            ListRow("Midnight", leading = Icons.Filled.NotificationsOff, leadingTint = MaterialTheme.colorScheme.onSurfaceVariant) {
+            ListRow(L.s(R.string.midnight), leading = Icons.Filled.NotificationsOff, leadingTint = MaterialTheme.colorScheme.onSurfaceVariant) {
                 Text(TimeFormat.time(s.day.midnight, use24), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             RowDivider()
-            ListRow("Last Third", leading = Icons.Filled.NotificationsOff, leadingTint = MaterialTheme.colorScheme.onSurfaceVariant) {
+            ListRow(L.s(R.string.times_last_third), leading = Icons.Filled.NotificationsOff, leadingTint = MaterialTheme.colorScheme.onSurfaceVariant) {
                 Text(TimeFormat.time(s.day.lastThird, use24), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Text(
-            "Tap a prayer to cycle its alert: off → silent → beep → adhan",
+            L.s(R.string.times_tap_a_prayer_to_cycle),
             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
         )
     }
     val morePane: @Composable ColumnScope.(Boolean) -> Unit = { wide ->
         if (wide) {
-            SectionHeader("Upcoming Islamic holidays")
+            SectionHeader(L.s(R.string.times_upcoming_islamic_holidays))
             CardGroup {
                 val today = java.time.LocalDate.now()
                 s.holidays.take(6).forEachIndexed { i, h ->
                     if (i > 0) RowDivider()
                     val days = java.time.temporal.ChronoUnit.DAYS.between(today, h.date)
-                    ListRow(h.holiday.name, subtitle = h.date.format(DateTimeFormatter.ofPattern("EEE, d MMM yyyy", Locale.getDefault()))) {
-                        Text(if (days == 0L) "Today" else "in $days d", color = Gold)
+                    ListRow(h.holiday.name, subtitle = h.date.format(L.formatter("EEE, d MMM yyyy"))) {
+                        Text(if (days == 0L) L.s(R.string.history_today) else L.s(R.string.calendar_in_d, L.arg(days)), color = Gold)
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
         }
         CardGroup {
-            ListRow("Monthly Calendar", leading = Icons.Filled.CalendarMonth, onClick = onCalendar)
+            ListRow(L.s(R.string.calendar_monthly_calendar), leading = Icons.Filled.CalendarMonth, onClick = onCalendar)
             RowDivider()
-            ListRow("Islamic Holidays", leading = Icons.Filled.Celebration, onClick = onHolidays)
+            ListRow(L.s(R.string.calendar_islamic_holidays), leading = Icons.Filled.Celebration, onClick = onHolidays)
         }
     }
     if (LocalAdaptive.current.twoPane) {

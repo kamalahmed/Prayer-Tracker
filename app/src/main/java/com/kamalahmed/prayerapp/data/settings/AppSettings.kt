@@ -79,6 +79,8 @@ data class AppSettings(
     val summaryDailyMinute: Int = 21*60+30,
     val summaryWeekly: Boolean = false,
     val summaryWeeklyMinute: Int = 20*60,
+    /** App language key: "en" (default), "bn" or "system". */
+    val language: String = "en",
 ) {
     fun adjustment(p: Prayer) = adjustments[p] ?: 0
     fun mode(p: Prayer) = notifyModes[p] ?: NotifyMode.OFF

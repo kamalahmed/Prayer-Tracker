@@ -17,7 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
+import com.kamalahmed.prayerapp.core.i18n.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -61,7 +61,7 @@ import java.time.LocalDate
         Text(title, color = color, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         val chips: List<Pair<String, String>> = when {
             prayer != null -> Prayer.obligatory.map { "p:${it.name}" to stringResource(it.nameRes()) }
-            item != null -> (if (item.isCounter) r.counters else if (item.baseline) r.sunnahItems else r.otherItems).map { "i:${it.id}" to it.name }
+            item != null -> (if (item.isCounter) r.counters else if (item.baseline) r.sunnahItems else r.otherItems).map { "i:${it.id}" to it.displayName }
             else -> emptyList()
         }
         if (chips.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -131,7 +131,7 @@ import java.time.LocalDate
         Sub(stringResource(R.string.sub_related))
         (r.sunnahItems + r.otherItems).filter { InsightsEngine.sunnahPrayer[it.id] == p }.forEach { i ->
             val n = r.totals.item(i.id).days
-            ItemRow(AccentGreen, stringResource(R.string.drill_related_sunnah, i.name), null, stringResource(R.string.days_of, num(n), num(r.totals.days)),
+            ItemRow(AccentGreen, stringResource(R.string.drill_related_sunnah, i.displayName), null, stringResource(R.string.days_of, num(n), num(r.totals.days)),
                 delta = if (r.comparable) (n - r.previous.item(i.id).days).toLong() else null, onClick = { onPick("i:${i.id}") })
         }
         val qp = QadaPrayer.of(p.name)

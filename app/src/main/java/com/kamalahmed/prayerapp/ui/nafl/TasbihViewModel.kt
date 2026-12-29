@@ -1,5 +1,8 @@
 package com.kamalahmed.prayerapp.ui.nafl
 
+import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.R
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kamalahmed.prayerapp.nafl.*
@@ -32,7 +35,7 @@ class TasbihViewModel @Inject constructor(private val repo: NaflRepository, save
     }.catch { e ->
         if (e is CancellationException) throw e
         CrashLog.nonFatal("Tasbih","read counters",e)
-        AppErrors.report("Could not load counters. Reopen this screen to retry; saved counts are unchanged.")
+        AppErrors.report(L.s(R.string.tasbih_could_not_load_counters_reopen))
         emit(TasbihUi(emptyList(),null,0,0,LocalDate.now()))
     }.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),null)
     init { viewModelScope.launch(safeHandler("Tasbih")) { repo.ensureDefaults() } }

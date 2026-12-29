@@ -22,8 +22,8 @@ val hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).isFil
     signingValue("storePassword", "PRAYER_KEYSTORE_PASSWORD") != null
 
 // Overridable for release cutting: ./gradlew assembleRelease -PversionName=0.2.0-beta.1 -PversionCode=3
-val appVersionName = (findProperty("versionName") as String?) ?: "0.1.0-beta.14"
-val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 15
+val appVersionName = (findProperty("versionName") as String?) ?: "0.1.0-beta.15"
+val appVersionCode = (findProperty("versionCode") as String?)?.toInt() ?: 16
 
 android {
     namespace = "com.kamalahmed.prayerapp"
@@ -64,6 +64,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    androidResources { localeFilters += listOf("en", "bn") }
+    // Both languages must ship together because the app switches language itself.
+    bundle { language { enableSplit = false } }
     testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
     lint {
         abortOnError = true
@@ -82,6 +85,7 @@ ksp {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.lifecycle.viewmodel)
