@@ -6,6 +6,9 @@ import com.kamalahmed.prayerapp.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -58,15 +61,35 @@ fun PrayersScreen(
     if (LocalAdaptive.current.twoPane) PrayersTwoPane(s, trackerContent) else PrayersSinglePane(s, trackerContent)
 }
 
-private fun PrayersUiState.ev(e: PrayerEvent) = L.digits("${e.prayer.label(settings.abbreviations)}  ${TimeFormat.time(e.time, settings.use24h)}")
+private fun PrayersUiState.ev(e: PrayerEvent, short: Boolean = settings.abbreviations) = L.digits("${e.prayer.label(short)}  ${TimeFormat.time(e.time, settings.use24h)}")
+
+@Composable
+private fun CornerTimes(s: PrayersUiState, first: Int, modifier: Modifier = Modifier) {
+    val a = s.others.getOrNull(first)
+    val b = s.others.getOrNull(first + 1)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    if (!L.isBangla) Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        a?.let { Text(s.ev(it), color = color) }
+        b?.let { Text(s.ev(it), color = color) }
+    } else BoxWithConstraints(modifier.fillMaxWidth()) {
+        val measurer = rememberTextMeasurer()
+        val style = LocalTextStyle.current
+        val width = { t: String -> measurer.measure(t, style, maxLines = 1, softWrap = false).size.width.toFloat() }
+        val events = listOfNotNull(a, b)
+        // Full names unless the pair cannot share one line and abbreviations are on.
+        val fits = events.sumOf { width(s.ev(it, false)).toDouble() } <= constraints.maxWidth
+        val short = !fits && s.settings.abbreviations
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            a?.let { Text(s.ev(it, short), color = color) }
+            b?.let { Text(s.ev(it, short), color = color) }
+        }
+    }
+}
 
 @Composable
 private fun PrayersSinglePane(s: PrayersUiState, trackerContent: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            s.others.getOrNull(0)?.let { Text(s.ev(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            s.others.getOrNull(1)?.let { Text(s.ev(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        CornerTimes(s, 0)
         Spacer(Modifier.height(8.dp))
         Text(s.hijri, color = Gold, fontSize = 26.sp, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text(com.kamalahmed.prayerapp.core.i18n.cityLabel(s.settings.cityName), color = Gold, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
@@ -78,10 +101,7 @@ private fun PrayersSinglePane(s: PrayersUiState, trackerContent: @Composable () 
             }
         }
         trackerContent()
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            s.others.getOrNull(2)?.let { Text(s.ev(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            s.others.getOrNull(3)?.let { Text(s.ev(it), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+        CornerTimes(s, 2, Modifier.padding(top = 8.dp))
     }
 }
 
@@ -103,7 +123,7 @@ private fun PrayersTwoPane(s: PrayersUiState, trackerContent: @Composable () -> 
                 s.day.forEachIndexed { i, e ->
                     if (i > 0) RowDivider()
                     val isNext = e.prayer == s.next.prayer
-                    ListRow(e.prayer.label(s.settings.abbreviations), showChevron = false) {
+                    ListRow(if (L.isBangla) e.prayer.displayName else e.prayer.label(s.settings.abbreviations), shortTitle = if (L.isBangla && s.settings.abbreviations) e.prayer.abbr else null, showChevron = false) {
                         Text(
                             TimeFormat.time(e.time, s.settings.use24h),
                             color = if (isNext) AccentGreen else MaterialTheme.colorScheme.onSurfaceVariant,

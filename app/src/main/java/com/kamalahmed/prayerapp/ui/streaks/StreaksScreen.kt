@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.tracker.PeriodStats
 import com.kamalahmed.prayerapp.tracker.PrayerStatus
+import com.kamalahmed.prayerapp.ui.common.FittedLabel
 import com.kamalahmed.prayerapp.ui.common.SubScreen
 import com.kamalahmed.prayerapp.ui.theme.AccentGreen
 import com.kamalahmed.prayerapp.ui.theme.Card
@@ -75,7 +76,7 @@ fun TodayTracker(vm: StreaksViewModel = hiltViewModel(), abbreviated: Boolean = 
             Prayer.obligatory.forEach { p ->
                 val status = s.todayStatus[p]
                 val enabled = p in s.passed || status != null
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(if (L.isBangla) Modifier.weight(1f) else Modifier, horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier.size(40.dp).clip(CircleShape)
                             .background(if (status != null) status.color() else Color.Transparent)
@@ -91,7 +92,8 @@ fun TodayTracker(vm: StreaksViewModel = hiltViewModel(), abbreviated: Boolean = 
                             null -> {}
                         }
                     }
-                    Text(p.label(abbreviated), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
+                    if (L.isBangla) FittedLabel(p.displayName, p.abbr, MaterialTheme.typography.labelMedium, Modifier.padding(top = 4.dp), alwaysFull = true)
+                    else Text(p.label(abbreviated), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                 }
             }
         }

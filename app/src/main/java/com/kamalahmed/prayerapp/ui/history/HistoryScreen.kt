@@ -1,8 +1,10 @@
 package com.kamalahmed.prayerapp.ui.history
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.Manifest
 import android.app.NotificationManager
-import android.app.TimePickerDialog
+import com.kamalahmed.prayerapp.ui.common.showClockPicker
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -201,7 +203,7 @@ fun HistoryContent(ui: HistoryUi, coach: CoachUi?, a: HistoryActions) {
                     Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(Card).padding(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(6.dp).clip(CircleShape).background(k.color)); Spacer(Modifier.width(5.dp))
-                            Text(stringResource(k.label), color = TextSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(stringResource(k.label), color = TextSecondary, fontSize = 12.sp, maxLines = if (L.isBangla) 2 else 1, overflow = TextOverflow.Ellipsis)
                         }
                         Row(verticalAlignment = Alignment.Bottom) {
                             Text(k.value, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -453,7 +455,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
                 Text(stringResource(if (weekly) R.string.reminder_weekly else R.string.reminder_daily), fontWeight = FontWeight.SemiBold)
                 Note(stringResource(if (weekly) R.string.reminder_weekly_sub else R.string.reminder_daily_sub, Clock12.label(minute)))
                 Text(stringResource(R.string.reminder_change_time), color = AccentGreen, fontSize = 12.sp, modifier = Modifier.clickable(role = Role.Button) {
-                    guard("History", "time picker") { TimePickerDialog(ctx, { _, h, m -> onTime(kind, h * 60 + m) }, minute / 60, minute % 60, false).show() }
+                    guard("History", "time picker") { showClockPicker(ctx, minute, false) { onTime(kind, it) } }
                 }.padding(vertical = 6.dp))
             }
             Switch(enabled, { value ->

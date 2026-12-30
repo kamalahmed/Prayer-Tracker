@@ -122,12 +122,12 @@ class LocalizationTest {
 
     @Test fun banglaTimesAndNumbers() {
         L.apply(ctx, AppLanguage.BANGLA)
-        assertEquals("৫:০৮ পূর্বাহ্ণ", TimeFormat.time(LocalTime.of(5, 8), false))
-        assertEquals("৭:৩০ অপরাহ্ণ", TimeFormat.time(LocalTime.of(19, 30), false))
+        assertEquals("৫:০৮ এএম", TimeFormat.time(LocalTime.of(5, 8), false))
+        assertEquals("৭:৩০ পিএম", TimeFormat.time(LocalTime.of(19, 30), false))
         assertEquals("১৯:৩০", TimeFormat.time(LocalTime.of(19, 30), true))
         assertEquals("০১:০৫:৫২", TimeFormat.countdown(Duration.ofSeconds(3952)))
         assertEquals("১২ মি.", TimeFormat.shortCountdown(Duration.ofMinutes(12)))
-        assertEquals("১:০৫ অপরাহ্ণ", Clock12.label(13 * 60 + 5))
+        assertEquals("১:০৫ পিএম", Clock12.label(13 * 60 + 5))
         assertEquals("১২৩", L.n(123))
         assertEquals("123", L.ascii("১২৩"))
         assertEquals("কিবলা উত্তর দিক থেকে ২৫৮°", L.s(R.string.qibla_from_north, 258))

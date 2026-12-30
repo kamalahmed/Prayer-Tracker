@@ -80,6 +80,7 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
     showChevron: Boolean = onClick != null,
     selected: Boolean = false,
+    shortTitle: String? = null,
     trailing: @Composable (RowScope.() -> Unit)? = null,
 ) {
     val accent = MaterialTheme.colorScheme.primary
@@ -104,7 +105,8 @@ fun ListRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge,
+            if (shortTitle != null) FittedLabel(title, shortTitle, MaterialTheme.typography.bodyLarge, centered = false)
+            else Text(title, style = MaterialTheme.typography.bodyLarge,
                 color = if (selected) accent else androidx.compose.ui.graphics.Color.Unspecified,
                 fontWeight = if (selected) androidx.compose.ui.text.font.FontWeight.SemiBold else null)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

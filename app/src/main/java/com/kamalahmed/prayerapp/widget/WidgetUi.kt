@@ -1,6 +1,7 @@
 package com.kamalahmed.prayerapp.widget
 
 import com.kamalahmed.prayerapp.core.i18n.L
+import com.kamalahmed.prayerapp.core.i18n.LabelFit
 
 import android.os.Build
 import android.os.SystemClock
@@ -55,7 +56,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Resolved style helpers shared by all widget layouts. */
-class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactive: Boolean, val scale: Float = 1f) {
+class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactive: Boolean, val scale: Float = 1f, private val measure: WidgetTextMeasure? = null) {
     val pal = WidgetPalette.of(style)
     val use24h = style.use24h(data.appUse24h)
     val abbr = style.abbr(data.appAbbr)
@@ -76,7 +77,7 @@ class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactiv
     )
 
     fun time(t: ZonedDateTime) = TimeFormat.time(t, use24h, style.showAmPm)
-    /** Bangla AM/PM words are long, so tight spots put them on their own line. */
+    /** Bangla AM/PM words are wider than "am", so tight spots set them apart. */
     val stackAmPm: Boolean get() = L.isBangla && !use24h && style.showAmPm
     val next: com.kamalahmed.prayerapp.core.prayer.PrayerEvent get() = if (style.timeMode == WidgetTimeMode.IQAMAH) data.iqamahEvents.firstOrNull { it.time > data.now } ?: data.next else data.next
     fun iqamahForNext(): ZonedDateTime? = data.iqamahEvents.firstOrNull { it.prayer == next.prayer && it.time >= next.time }?.time
@@ -95,6 +96,23 @@ class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactiv
     fun passed(r: WidgetRow) = if (style.timeMode == WidgetTimeMode.IQAMAH) (r.iqamah ?: r.time) <= data.now else r.passed
     fun isNext(r: WidgetRow) = r.prayer == next.prayer && (if (style.timeMode == WidgetTimeMode.IQAMAH) r.iqamah else r.time) == next.time
     fun rowLabel(r: WidgetRow) = if (abbr) r.abbr else r.name
+
+    /** Width of the content area in dp. */
+    val contentWidth: Float get() = measure?.contentWidth ?: 0f
+
+    /** Measured width of [text] in dp at [size]. */
+    fun textWidth(text: String, size: Float): Float = measure?.width(text, size * style.textScale * scale, style.weight) ?: 0f
+
+    /**
+     * Bangla shows the full name whenever it fits in [available] dp and the short form only when it does not.
+     * English keeps [english].
+     */
+    fun fitted(full: String, short: String, english: String, size: Float, available: Float): String =
+        if (!L.isBangla || measure == null || !abbr && english == full) english
+        else LabelFit.pick(full, short, available - 2f) { textWidth(it, size) }
+
+    fun label(p: Prayer, size: Float, available: Float) = fitted(p.displayName, p.abbr, label(p), size, available)
+    fun rowLabel(r: WidgetRow, size: Float, available: Float) = fitted(r.name, r.abbr, rowLabel(r), size, available)
 
     @Composable
     fun compact(kind: WidgetKind): Boolean {
@@ -118,8 +136,9 @@ fun WidgetContent(kind: WidgetKind, style: WidgetStyle, data: WidgetData, intera
     val safe = style.sanitized()
     val size = LocalSize.current
     val scale = WidgetLayout.fitScale(kind, size.width.value, size.height.value, safe) * safe.contentScale
-    val ui = WidgetUiState(safe, data, interactive, scale)
     val dims = WidgetDims.of(safe)
+    val measure = if (L.isBangla) WidgetTextMeasure.of(LocalContext.current, size.width.value - 2 * safe.outerMargin - dims.padStart - dims.padEnd) else null
+    val ui = WidgetUiState(safe, data, interactive, scale, measure)
     // The launcher owns the cell; fill it by default. Wrap and margin are explicit per-instance choices.
     var root = GlanceModifier.fillMaxSize().padding(safe.outerMargin.dp)
     if (interactive && kind != WidgetKind.TASBIH) root = root.clickable(actionStartActivity<MainActivity>())
@@ -304,13 +323,14 @@ private fun AllWide(ui: WidgetUiState) {
         }
         if (!compact) Spacer(GlanceModifier.height(ui.gap))
         Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ui.listRows().take(WidgetLayout.cellCount(WidgetKind.ALL_WIDE, ui.listRows().size)).forEach { r -> WideCell(ui, r, showIcon = ui.style.showIcons && !compact) }
+            val rows = ui.listRows().take(WidgetLayout.cellCount(WidgetKind.ALL_WIDE, ui.listRows().size))
+            rows.forEach { r -> WideCell(ui, r, showIcon = ui.style.showIcons && !compact, cell = ui.contentWidth / rows.size.coerceAtLeast(1)) }
         }
     }
 }
 
 @Composable
-private fun RowScope.WideCell(ui: WidgetUiState, r: WidgetRow, showIcon: Boolean) {
+private fun RowScope.WideCell(ui: WidgetUiState, r: WidgetRow, showIcon: Boolean, cell: Float) {
     val c = if (ui.isNext(r)) ui.pal.accent else ui.pal.sub
     var m = GlanceModifier.defaultWeight().padding(vertical = ui.gap / 2)
     if (ui.isNext(r) && ui.pal.highlight != 0) m = m.then(highlight(ui))
@@ -319,7 +339,7 @@ private fun RowScope.WideCell(ui: WidgetUiState, r: WidgetRow, showIcon: Boolean
             Icon(r.icon, ui.icon(16), c)
             Spacer(GlanceModifier.height((ui.style.spacing / 3).dp))
         }
-        Text(ui.rowLabel(r), style = ui.ts(11f, c), maxLines = 1)
+        Text(ui.rowLabel(r, 11f, cell), style = ui.ts(11f, c), maxLines = 1)
         RowTimes(ui, r, 12f, if (ui.isNext(r)) ui.pal.accent else ui.pal.text)
     }
 }
@@ -373,7 +393,7 @@ private fun NextStreak(ui: WidgetUiState) {
                     TickTiming(ui, p, TickTimes.ABOVE)
                     StatusDot(ui, p, ui.box(24))
                     TickTiming(ui, p, TickTimes.BELOW)
-                    if (!compact) Text(p.abbr, style = ui.ts(9f, ui.pal.sub), maxLines = 1)
+                    if (!compact) Text(ui.fitted(p.displayName, p.abbr, p.abbr, 9f, ui.contentWidth / 5), style = ui.ts(9f, ui.pal.sub), maxLines = 1)
                 }
             }
         }
@@ -403,7 +423,7 @@ private fun Tracker(ui: WidgetUiState) {
                     TickTiming(ui, p, TickTimes.ABOVE)
                     StatusDot(ui, p, ui.box(if (compact) 26 else 32))
                     TickTiming(ui, p, TickTimes.BELOW)
-                    Text(ui.label(p), style = ui.ts(10f, ui.pal.sub), maxLines = 1, modifier = GlanceModifier.padding(top = (ui.style.spacing / 3).dp))
+                    Text(ui.label(p, 10f, ui.contentWidth / 5), style = ui.ts(10f, ui.pal.sub), maxLines = 1, modifier = GlanceModifier.padding(top = (ui.style.spacing / 3).dp))
                 }
             }
         }
@@ -433,7 +453,7 @@ private fun Large(ui: WidgetUiState) {
                 )
                 Image(ImageProvider(ring), contentDescription = null, modifier = GlanceModifier.size(ringDp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(ui.label(ui.next.prayer), style = ui.ts(12f, ui.pal.sub), maxLines = 1)
+                    Text(ui.label(ui.next.prayer, 12f, ringDp.value * 0.7f), style = ui.ts(12f, ui.pal.sub), maxLines = 1)
                     if (ui.stackAmPm) Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(TimeFormat.time(ui.next.time, false, false), style = ui.ts(14f, bold = true), maxLines = 1)
                         Text(TimeFormat.amPm(ui.next.time), style = ui.ts(8f, ui.pal.sub), maxLines = 1, modifier = GlanceModifier.padding(start = 2.dp))
@@ -473,7 +493,8 @@ private fun LargeRow(ui: WidgetUiState, r: WidgetRow) {
             Icon(r.icon, ui.icon(16), if (ui.isNext(r)) ui.pal.accent else ui.pal.sub)
             Spacer(GlanceModifier.width(8.dp))
         }
-        Text(ui.rowLabel(r), style = ui.ts(13f, c), maxLines = 1)
+        val room = ui.contentWidth - 16f - ui.box(110).value - if (ui.style.showIcons) ui.icon(16).value + 8f else 0f
+        Text(ui.rowLabel(r, 13f, room), style = ui.ts(13f, c), maxLines = 1)
         Spacer(GlanceModifier.defaultWeight())
         Column(GlanceModifier.width(ui.box(110)), horizontalAlignment = Alignment.CenterHorizontally) { RowTimes(ui, r, 12f, c, inlineLabel = true) }
     }
@@ -488,7 +509,11 @@ private fun Minimal(ui: WidgetUiState) {
                 Icon(WidgetData.icon(ui.next.prayer), ui.icon(16), ui.pal.accent)
                 Spacer(GlanceModifier.width(6.dp))
             }
-            Text(L.digits("${ui.label(ui.next.prayer)} ${if (ui.style.timeMode == WidgetTimeMode.IQAMAH) L.s(R.string.iqamah_value, ui.time(ui.next.time)) else ui.time(ui.next.time)}"), style = ui.ts(14f), maxLines = 2)
+            val at = if (ui.style.timeMode == WidgetTimeMode.IQAMAH) L.s(R.string.iqamah_value, ui.time(ui.next.time)) else ui.time(ui.next.time)
+            val room = if (!L.isBangla) 0f else ui.contentWidth - ui.textWidth(" $at", 14f) -
+                (if (ui.style.showIcons) ui.icon(16).value + 6f else 0f) -
+                (if (ui.style.showCountdown) ui.textWidth("  ·  00:00:00", 14f) else 0f)
+            Text(L.digits("${ui.label(ui.next.prayer, 14f, room)} $at"), style = ui.ts(14f), maxLines = 2)
             if (ui.style.showCountdown) {
                 Text("  ·  ", style = ui.ts(14f, ui.pal.sub), maxLines = 1)
                 Countdown(ui, ui.next.time, 14f, ui.pal.sub)
@@ -517,7 +542,7 @@ private fun IqamahTable(ui: WidgetUiState) {
         }
         ui.listRows().filter { it.prayer?.isPrayer == true }.forEach { row ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = ui.gap)) {
-                Text(ui.rowLabel(row), GlanceModifier.defaultWeight(), style = ui.ts(12f).copy(textAlign = TextAlign.Center), maxLines = 1)
+                Text(ui.rowLabel(row, 12f, ui.contentWidth / 3), GlanceModifier.defaultWeight(), style = ui.ts(12f).copy(textAlign = TextAlign.Center), maxLines = 1)
                 Text(ui.time(row.time), GlanceModifier.defaultWeight(), style = ui.ts(12f).copy(textAlign = TextAlign.Center), maxLines = 1)
                 Text(row.iqamah?.let(ui::time) ?: "—", GlanceModifier.defaultWeight(), style = ui.ts(12f,ui.pal.sub).copy(textAlign = TextAlign.Center), maxLines = 1)
             }

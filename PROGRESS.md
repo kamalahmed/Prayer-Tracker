@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.16 over beta.15 and compare the Qibla heading with another compass on the same Fold, folded and unfolded, using the diagnostics panel (long-press the ? button). Phase 24 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: install the signed beta.17 over beta.16 and check the Bangla wording, এএম / পিএম and full prayer names on the phone. Phase 25 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -179,3 +179,10 @@ Current next step: install the signed beta.16 over beta.15 and compare the Qibla
 - **Heading:** sideways roll at reading angles no longer shifts the heading; the rotation vector is cross-checked against the direct magnetic heading.
 - **Diagnostics:** long-press the ? button on Qibla for raw sensor values.
 - **Results:** 383 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta16.md`. No push or publication.
+
+## Phase 25: Bangla fixes (v0.1.0-beta.17, versionCode 18), tag `phase-25-bangla-fixes`
+- **Root cause:** the "cut-off" translations were complete; the wide review table was clipped on the phone. `docs/BANGLA_STRINGS_REVIEW.md` is now a stacked list.
+- **Strings:** 63 Bangla strings fixed, including এএম / পিএম, হিজরি তারিখ and লাইট. Listed in `docs/BANGLA_FIXES_beta17.md`.
+- **Prayer names:** full names on the Bangla home page; elsewhere the full name is measured and shortened only when it does not fit.
+- **Guard:** `BanglaTruncationTest` flags cut-off translation patterns.
+- **Results:** 392 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta17.md`. No push or publication.

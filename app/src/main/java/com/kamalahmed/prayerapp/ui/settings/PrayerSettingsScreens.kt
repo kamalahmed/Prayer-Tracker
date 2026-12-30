@@ -50,6 +50,7 @@ import com.kamalahmed.prayerapp.core.prayer.PrayerSchedule
 import com.kamalahmed.prayerapp.data.prayer.toCalcParams
 import com.kamalahmed.prayerapp.data.settings.AppSettings
 import com.kamalahmed.prayerapp.ui.common.CardGroup
+import com.kamalahmed.prayerapp.ui.common.FittedLabel
 import com.kamalahmed.prayerapp.ui.common.ListRow
 import com.kamalahmed.prayerapp.ui.common.RowDivider
 import com.kamalahmed.prayerapp.ui.common.SectionHeader
@@ -90,7 +91,8 @@ private fun TodayPreview(s: AppSettings) {
         Row(Modifier.fillMaxWidth().padding(12.dp)) {
             if (day == null) Text(L.s(R.string.prayer_settings_invalid_settings)) else Prayer.entries.forEach { p ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(p.abbr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (L.isBangla) FittedLabel(p.displayName, p.abbr, MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    else Text(p.abbr, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(TimeFormat.time(day[p], s.use24h, showAmPm = false), style = MaterialTheme.typography.bodyMedium)
                 }
             }

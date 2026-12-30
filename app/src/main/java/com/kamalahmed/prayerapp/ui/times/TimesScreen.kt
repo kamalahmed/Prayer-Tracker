@@ -96,7 +96,8 @@ fun TimesScreen(
             Prayer.entries.forEachIndexed { i, p ->
                 val mode = s.settings.mode(p)
                 ListRow(
-                    title = p.label(s.settings.abbreviations),
+                    title = if (L.isBangla) p.displayName else p.label(s.settings.abbreviations),
+                    shortTitle = if (L.isBangla && s.settings.abbreviations) p.abbr else null,
                     leading = mode.icon(),
                     onClick = { vm.cycleMode(p) },
                     showChevron = false,

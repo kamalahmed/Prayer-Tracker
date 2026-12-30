@@ -33,6 +33,7 @@ import com.kamalahmed.prayerapp.core.hijri.HijriCalendar
 import com.kamalahmed.prayerapp.core.model.Prayer
 import com.kamalahmed.prayerapp.core.model.TimeFormat
 import com.kamalahmed.prayerapp.ui.common.CardGroup
+import com.kamalahmed.prayerapp.ui.common.FittedLabel
 import com.kamalahmed.prayerapp.ui.common.ListRow
 import com.kamalahmed.prayerapp.ui.common.RowDivider
 import com.kamalahmed.prayerapp.ui.common.SubScreen
@@ -60,7 +61,10 @@ fun MonthlyCalendarScreen(onBack: () -> Unit, vm: TimesViewModel = hiltViewModel
         }
         val cols = listOf(L.s(R.string.range_day)) + Prayer.entries.map { it.abbr }
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
-            cols.forEach { Text(it, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center) }
+            cols.forEachIndexed { i, c ->
+                if (L.isBangla && i > 0) FittedLabel(Prayer.entries[i - 1].displayName, c, MaterialTheme.typography.labelMedium, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+                else Text(c, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+            }
         }
         LazyColumn {
             items((1..month.lengthOfMonth()).toList()) { d ->

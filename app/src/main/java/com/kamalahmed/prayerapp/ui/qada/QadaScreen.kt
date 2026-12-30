@@ -469,7 +469,7 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
         s.history.forEach { row ->
             if (row.kind != QadaHistoryRow.Kind.DAY && !dividerShown) {
                 dividerShown = true
-                Text(L.s(R.string.qada_earlier_folded_by_week_and), fontSize = 10.5.sp, letterSpacing = 1.2.sp, color = Color(0xFF77777C),
+                Text(L.s(R.string.qada_earlier_folded_by_week_and), fontSize = 10.5.sp, letterSpacing = if (L.isBangla) 0.sp else 1.2.sp, color = Color(0xFF77777C),
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 6.dp, top = 12.dp, bottom = 2.dp))
             }
             val isOpen = open[row.key] == true
@@ -488,7 +488,7 @@ private fun HistoryCard(s: QadaUi, vm: QadaViewModel, onUndo: () -> Unit) {
                             prayers.filter { (row.perPrayer[it] ?: 0) > 0 }.forEach { p ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(7.dp).clip(CircleShape).background(prayerColors.getValue(p)))
-                                    Text(" ${if (L.isBangla) p.abbr + " " else p.displayName.first().toString()}${L.n(row.perPrayer[p] ?: 0)}", fontSize = 11.5.sp, color = Color(0xFFD0D0D4), fontWeight = FontWeight.SemiBold)
+                                    Text(" ${if (L.isBangla) p.displayName + " " else p.displayName.first().toString()}${L.n(row.perPrayer[p] ?: 0)}", fontSize = 11.5.sp, color = Color(0xFFD0D0D4), fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         } else Text(L.p(R.plurals.days, row.activeDays), fontSize = 11.5.sp, color = TextSecondary)

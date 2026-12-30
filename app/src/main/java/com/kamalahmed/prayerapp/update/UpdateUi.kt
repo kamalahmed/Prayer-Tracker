@@ -116,7 +116,7 @@ fun UpdateSection(vm: UpdateViewModel) {
         ListRow(L.s(R.string.update_ui_current_version), subtitle = L.s(R.string.update_ui_build, vm.manager.currentVersion.toString(), L.arg(vm.manager.currentCode)))
         RowDivider()
         val statusText = when (val st = s) {
-            UpdateState.Idle -> if (last > 0) L.s(R.string.update_ui_last_checked, L.arg(DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, L.locale).format(Date(last)))) else L.s(R.string.update_ui_not_checked_yet)
+            UpdateState.Idle -> if (last > 0) L.s(R.string.update_ui_last_checked, L.arg(lastCheckedText(last))) else L.s(R.string.update_ui_not_checked_yet)
             UpdateState.Checking -> L.s(R.string.update_ui_checking_github)
             UpdateState.UpToDate -> L.s(R.string.update_ui_you_re_on_the_latest)
             is UpdateState.Error -> st.message
@@ -172,4 +172,11 @@ fun UpdateSection(vm: UpdateViewModel) {
             confirmButton = { TextButton(onClick = { showNotes = false }) { Text(L.s(R.string.prayer_settings_close)) } },
         )
     }
+}
+
+/** Date and time of the last update check; Bangla uses the app's own AM/PM words. */
+internal fun lastCheckedText(at: Long): String {
+    if (!L.isBangla) return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, L.locale).format(Date(at))
+    val z = java.time.Instant.ofEpochMilli(at).atZone(java.time.ZoneId.systemDefault())
+    return L.date(z, "d MMM yyyy") + ", " + com.kamalahmed.prayerapp.core.model.TimeFormat.time(z, false)
 }

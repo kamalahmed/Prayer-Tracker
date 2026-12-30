@@ -137,6 +137,10 @@ abstract class LocaleScreenRender(private val lang: AppLanguage) {
         assertEquals(lang, L.choice)
         assertEquals(lang == AppLanguage.BANGLA, L.isBangla)
         click(TopDest.PRAYERS.label); shot("01_prayers")
+        if (lang == AppLanguage.BANGLA) {
+            compose.waitUntil(15_000) { compose.onAllNodesWithText(Prayer.MAGHRIB.displayName, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            assertTrue(compose.onAllNodesWithText(Prayer.MAGHRIB.abbr, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        }
         click(TopDest.TIMES.label); shot("02_times")
         click(TopDest.STREAKS.label); shot("03_history")
         click(L.s(R.string.tab_nafl)); await(R.string.nafl_daily_sunnah_2); shot("04_nafl")

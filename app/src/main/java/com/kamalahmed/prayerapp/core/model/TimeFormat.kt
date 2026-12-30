@@ -8,7 +8,7 @@ import java.time.temporal.TemporalAccessor
 import java.util.Locale
 
 object TimeFormat {
-    /** "5:08 am" / "17:08" (Bangla: "৫:০৮ পূর্বাহ্ণ") */
+    /** "5:08 am" / "17:08" (Bangla: "৫:০৮ এএম") */
     fun time(t: TemporalAccessor, use24h: Boolean, showAmPm: Boolean = true): String {
         val lt = LocalTime.from(t)
         return if (use24h) L.digits(String.format(Locale.US, "%02d:%02d", lt.hour, lt.minute))

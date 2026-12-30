@@ -3,7 +3,7 @@ package com.kamalahmed.prayerapp.ui.settings
 import com.kamalahmed.prayerapp.core.i18n.L
 import com.kamalahmed.prayerapp.R
 
-import android.app.TimePickerDialog
+import com.kamalahmed.prayerapp.ui.common.showClockPicker
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -50,7 +50,7 @@ fun IqamahSettingsContent(
     val context = LocalContext.current
     fun pick(minute: Int,save: (Int)->Unit) {
         guard("Iqamah","clock picker") {
-            TimePickerDialog(context,{ _,h,m -> save(h*60+m) },minute/60,minute%60,false).show()
+            showClockPicker(context,minute,false,save)
         }
     }
     val day = remember(s) { runCatching { PrayerSchedule(s.toCalcParams()).day(LocalDate.now()) }.getOrNull() }

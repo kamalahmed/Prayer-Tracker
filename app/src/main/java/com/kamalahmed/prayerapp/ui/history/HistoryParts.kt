@@ -158,7 +158,7 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 }
 
 @Composable internal fun Sub(text: String) {
-    Text(text, color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(text, color = TextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = if (L.isBangla) 0.sp else 0.8.sp, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable internal fun Note(text: String, modifier: Modifier = Modifier, align: TextAlign? = null) {

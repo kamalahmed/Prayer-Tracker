@@ -3,7 +3,7 @@ package com.kamalahmed.prayerapp.ui.settings
 import com.kamalahmed.prayerapp.core.i18n.L
 import com.kamalahmed.prayerapp.R
 
-import android.app.TimePickerDialog
+import com.kamalahmed.prayerapp.ui.common.showClockPicker
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -99,7 +99,7 @@ private fun StartTimeDialog(p: Prayer, s: AppSettings, calculated: ZonedDateTime
     var fixed by remember { mutableIntStateOf(s.startFixed[p] ?: calculated?.let { minuteOf(it.plusMinutes(s.adjustment(p).toLong())) } ?: 780) }
     fun setOffset(v: Int) { offset = v.coerceIn(StartTimeLimits.offsetRange) }
     fun pick(initial: Int, save: (Int) -> Unit) = guard("StartTime", "clock picker") {
-        TimePickerDialog(context, { _, h, m -> save(h * 60 + m) }, initial / 60, initial % 60, s.use24h).show()
+        showClockPicker(context, initial, s.use24h, save)
     }
     fun label(minute: Int) = TimeFormat.time(java.time.LocalTime.of(minute / 60, minute % 60), s.use24h)
     AlertDialog(
