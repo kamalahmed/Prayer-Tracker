@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.17 over beta.16 and check the Bangla wording, এএম / পিএম and full prayer names on the phone. Phase 25 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: install the signed beta.18 over beta.17 and check that Bangla uses এলার্ম. Phase 26 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -186,3 +186,8 @@ Current next step: install the signed beta.17 over beta.16 and check the Bangla 
 - **Prayer names:** full names on the Bangla home page; elsewhere the full name is measured and shortened only when it does not fit.
 - **Guard:** `BanglaTruncationTest` flags cut-off translation patterns.
 - **Results:** 392 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta17.md`. No push or publication.
+
+## Phase 26: Bangla alarm wording (v0.1.0-beta.18, versionCode 19), tag `phase-26-bangla-alarm`
+- **Strings:** 49 occurrences of অ্যালার্ম became এলার্ম across 42 Bangla strings. A test keeps the old word out.
+- **Channels:** existing Quran reminder channels are refreshed on app start so renamed channels update.
+- **Results:** 394 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta18.md`. No push or publication.

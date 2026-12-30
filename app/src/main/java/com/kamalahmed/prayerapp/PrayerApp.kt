@@ -1,5 +1,7 @@
 package com.kamalahmed.prayerapp
 
+import com.kamalahmed.prayerapp.core.i18n.L
+
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -54,6 +56,7 @@ class PrayerApp : Application(), Configuration.Provider {
             }
         }
         guard(TAG, "channels") { Channels.create(this) }
+        guard(TAG, "quran channels") { quranReminders.refreshChannels() }
         guard(TAG, "update channel") { com.kamalahmed.prayerapp.update.UpdateWorker.createChannel(this) }
         guard(TAG, "update worker") { com.kamalahmed.prayerapp.update.UpdateWorker.schedule(this, updatePrefs.autoCheck.value, updatePrefs.wifiOnly.value) }
         appScope.launch { guard(TAG, "startup backup") { backups.ensureTodaySnapshot() } }

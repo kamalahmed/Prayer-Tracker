@@ -1,10 +1,10 @@
-# Bangla strings review (beta.17)
+# Bangla strings review (beta.18)
 
 All 1271 English / Bangla pairs in the app (plural forms counted separately), grouped by key prefix. Sources: `app/src/main/res/values/strings.xml` and `app/src/main/res/values-bn/strings.xml`.
 
 Each entry is a list item with English on one line and Bangla below it, so long text wraps on a phone instead of being cut off at the edge of a wide table.
 
-Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in any corrected translation. `%%` prints a percent sign. Keys starting with `date_` are date patterns, not text. Changes in this release are listed in `docs/BANGLA_FIXES_beta17.md`.
+Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in any corrected translation. `%%` prints a percent sign. Keys starting with `date_` are date patterns, not text.
 
 ## Terms used
 
@@ -35,6 +35,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
 - Streak: ধারাবাহিকতা
 - AM / PM: এএম / পিএম
 - Hijri date: হিজরি তারিখ
+- Alarm: এলার্ম
 
 ## widget
 
@@ -1233,7 +1234,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: কুরআনের বিস্তারিত  
   `quran_detail`
 - EN: Quran reminders (alarm sound)  
-  BN: কুরআন রিমাইন্ডার (অ্যালার্মের শব্দ)  
+  BN: কুরআন রিমাইন্ডার (এলার্মের শব্দ)  
   `quran_reminders_quran_reminders_alarm_sound`
 - EN: Quran reading reminders  
   BN: কুরআন তিলাওয়াতের রিমাইন্ডার  
@@ -1245,7 +1246,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: কুরআন তিলাওয়াতের সময় হয়েছে  
   `quran_reminders_time_to_read_quran`
 - EN: Could not schedule a Quran reminder. Check notification and alarm permissions.  
-  BN: কুরআন রিমাইন্ডার নির্ধারণ করা যায়নি। নোটিফিকেশন ও অ্যালার্মের অনুমতি দেখুন।  
+  BN: কুরআন রিমাইন্ডার নির্ধারণ করা যায়নি। নোটিফিকেশন ও এলার্মের অনুমতি দেখুন।  
   `quran_reminders_could_not_schedule_a_quran`
 
 ## qada
@@ -1638,7 +1639,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: %1$s ফরজ আদায়  
   `drill_related_fard`
 - EN: Set %1$s alarm  
-  BN: %1$s নামাজের অ্যালার্ম দিন  
+  BN: %1$s নামাজের এলার্ম দিন  
   `drill_alarm`
 - EN: active days  
   BN: সক্রিয় দিন  
@@ -1734,13 +1735,13 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: %1$s আবার সময়মতো আদায় করুন  
   `tip_ontime_title`
 - EN: On time on %1$d days, down from %2$d. An alarm before %3$s's iqamah often helps.  
-  BN: %1$d দিন সময়মতো হয়েছে, আগে ছিল %2$d দিন। %3$s নামাজের ইকামতের আগে একটি অ্যালার্ম প্রায়ই সাহায্য করে।  
+  BN: %1$d দিন সময়মতো হয়েছে, আগে ছিল %2$d দিন। %3$s নামাজের ইকামতের আগে একটি এলার্ম প্রায়ই সাহায্য করে।  
   `tip_ontime_drop`
 - EN: On time on %1$d of %2$d days. An alarm before %3$s's iqamah often helps.  
-  BN: %2$d দিনের মধ্যে %1$d দিন সময়মতো হয়েছে। %3$s নামাজের ইকামতের আগে একটি অ্যালার্ম প্রায়ই সাহায্য করে।  
+  BN: %2$d দিনের মধ্যে %1$d দিন সময়মতো হয়েছে। %3$s নামাজের ইকামতের আগে একটি এলার্ম প্রায়ই সাহায্য করে।  
   `tip_ontime_low`
 - EN: Set %1$s alarm  
-  BN: %1$s নামাজের অ্যালার্ম দিন  
+  BN: %1$s নামাজের এলার্ম দিন  
   `tip_ontime_action`
 - EN: Make up the missed prayer  
   BN: ছুটে যাওয়া নামাজটি কাযা করুন  
@@ -1908,10 +1909,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: ঘণ্টা ১ থেকে ১২ এবং মিনিট ০ থেকে ৫৯-এর মধ্যে দিন।  
   `nafl_enter_an_hour_from_1`
 - EN: Sound uses the Android default alarm tone once. Manage volume and channels in Notification settings.  
-  BN: শব্দ হিসেবে অ্যান্ড্রয়েডের ডিফল্ট অ্যালার্ম টোন একবার বাজে। ভলিউম ও চ্যানেল নোটিফিকেশন সেটিংসে নিয়ন্ত্রণ করুন।  
+  BN: শব্দ হিসেবে অ্যান্ড্রয়েডের ডিফল্ট এলার্ম টোন একবার বাজে। ভলিউম ও চ্যানেল নোটিফিকেশন সেটিংসে নিয়ন্ত্রণ করুন।  
   `nafl_sound_uses_the_android_default`
 - EN: Use alarm sound  
-  BN: অ্যালার্মের শব্দ ব্যবহার করুন  
+  BN: এলার্মের শব্দ ব্যবহার করুন  
   `nafl_use_alarm_sound`
 - EN: Enable reminder  
   BN: রিমাইন্ডার চালু করুন  
@@ -1998,7 +1999,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: নোটিফিকেশন বন্ধ আছে। রিমাইন্ডার পেতে অ্যান্ড্রয়েড সেটিংসে অনুমতি দিন।  
   `nafl_notifications_are_blocked_allow_them`
 - EN: Delivery follows your device time zone and Android notification settings. Without exact-alarm access it may be delayed. Alarm sound is a notification sound, not a full-screen or continuous alarm.  
-  BN: রিমাইন্ডার আপনার ডিভাইসের টাইম জোন ও অ্যান্ড্রয়েডের নোটিফিকেশন সেটিংস অনুসরণ করে। নির্দিষ্ট সময়ের অ্যালার্মের অনুমতি না থাকলে দেরি হতে পারে। অ্যালার্মের শব্দ একটি নোটিফিকেশন শব্দ, পূর্ণ স্ক্রিন বা একটানা অ্যালার্ম নয়।  
+  BN: রিমাইন্ডার আপনার ডিভাইসের টাইম জোন ও অ্যান্ড্রয়েডের নোটিফিকেশন সেটিংস অনুসরণ করে। নির্দিষ্ট সময়ের এলার্মের অনুমতি না থাকলে দেরি হতে পারে। এলার্মের শব্দ একটি নোটিফিকেশন শব্দ, পূর্ণ স্ক্রিন বা একটানা এলার্ম নয়।  
   `nafl_delivery_follows_your_device_time`
 - EN: Add reminder  
   BN: রিমাইন্ডার যোগ করুন  
@@ -2016,10 +2017,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: নোটিফিকেশন · সম্পাদনা করতে ট্যাপ করুন  
   `nafl_notification_tap_to_edit`
 - EN: Alarm sound · tap to edit  
-  BN: অ্যালার্মের শব্দ · সম্পাদনা করতে ট্যাপ করুন  
+  BN: এলার্মের শব্দ · সম্পাদনা করতে ট্যাপ করুন  
   `nafl_alarm_sound_tap_to_edit`
 - EN: Off by default. Choose one or more daily times; notification-style unless alarm sound is enabled.  
-  BN: ডিফল্টভাবে বন্ধ। এক বা একাধিক দৈনিক সময় বেছে নিন; অ্যালার্মের শব্দ চালু না করলে সাধারণ নোটিফিকেশন আসবে।  
+  BN: ডিফল্টভাবে বন্ধ। এক বা একাধিক দৈনিক সময় বেছে নিন; এলার্মের শব্দ চালু না করলে সাধারণ নোটিফিকেশন আসবে।  
   `nafl_off_by_default_choose_one`
 - EN: More green = more items completed. Zero is not a judgement.  
   BN: যত বেশি সবুজ, তত বেশি আইটেম সম্পন্ন। শূন্য মানে কোনো বিচার নয়।  
@@ -2238,7 +2239,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: আযান (পূর্ণ)  
   `sound_adhan_full_default`
 - EN: System alarm sound  
-  BN: সিস্টেম অ্যালার্মের শব্দ  
+  BN: সিস্টেম এলার্মের শব্দ  
   `sound_system_alarm`
 - EN: Adhan (full, ~2.5 min)  
   BN: আযান (পূর্ণ, প্রায় ২.৫ মিনিট)  
@@ -2763,7 +2764,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: ১টি স্থানে সংরক্ষিত · এই ফোনে। ফোল্ডারে কপি ব্যর্থ: %1$s  
   `backup_saved_in_1_location_on`
 - EN: Data restored; alarms rescheduled and widgets refreshed.  
-  BN: তথ্য ফিরিয়ে আনা হয়েছে; অ্যালার্ম আবার নির্ধারিত ও উইজেট রিফ্রেশ হয়েছে।  
+  BN: তথ্য ফিরিয়ে আনা হয়েছে; এলার্ম আবার নির্ধারিত ও উইজেট রিফ্রেশ হয়েছে।  
   `backup_data_restored_alarms_rescheduled_and`
 - EN: Data restored. Some reminders/widgets need a refresh; open their settings.  
   BN: তথ্য ফিরিয়ে আনা হয়েছে। কিছু রিমাইন্ডার/উইজেট রিফ্রেশ করা দরকার; সেগুলোর সেটিংস খুলুন।  
@@ -2919,13 +2920,13 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: (+১ দিন)  
   `iqamah_next_day`
 - EN: Fixed iqamah times before adhan are skipped (Isha may roll to the next day). Full alarms use the ALARM stream and Android's alarm-clock scheduling; notification permission, battery and exact-alarm settings still apply.  
-  BN: আযানের আগের নির্দিষ্ট ইকামতের সময় বাদ দেওয়া হয় (এশা পরের দিনে যেতে পারে)। পূর্ণ অ্যালার্ম অ্যালার্ম চ্যানেল ও অ্যান্ড্রয়েডের অ্যালার্ম ঘড়ির সময়সূচি ব্যবহার করে; নোটিফিকেশনের অনুমতি, ব্যাটারি ও নির্দিষ্ট অ্যালার্মের সেটিংস প্রযোজ্য থাকে।  
+  BN: আযানের আগের নির্দিষ্ট ইকামতের সময় বাদ দেওয়া হয় (এশা পরের দিনে যেতে পারে)। পূর্ণ এলার্ম এলার্ম চ্যানেল ও অ্যান্ড্রয়েডের এলার্ম ঘড়ির সময়সূচি ব্যবহার করে; নোটিফিকেশনের অনুমতি, ব্যাটারি ও নির্দিষ্ট এলার্মের সেটিংস প্রযোজ্য থাকে।  
   `iqamah_fixed_iqamah_times_before_adhan`
 - EN: Lock-screen Stop button, like the adhan alarm  
-  BN: আযান অ্যালার্মের মতো লক স্ক্রিনে থামানোর বাটন  
+  BN: আযান এলার্মের মতো লক স্ক্রিনে থামানোর বাটন  
   `iqamah_lock_screen_stop_button_like`
 - EN: Full-screen alarm  
-  BN: পূর্ণ স্ক্রিন অ্যালার্ম  
+  BN: পূর্ণ স্ক্রিন এলার্ম  
   `iqamah_full_screen_alarm`
 - EN: Loop until Stop or the time limit  
   BN: থামানো বা সময়সীমা পর্যন্ত বারবার বাজবে  
@@ -2943,10 +2944,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: ভলিউম  
   `iqamah_volume`
 - EN: Plays on the alarm stream at the volume below  
-  BN: নিচের ভলিউমে অ্যালার্ম চ্যানেলে বাজে  
+  BN: নিচের ভলিউমে এলার্ম চ্যানেলে বাজে  
   `iqamah_plays_on_the_alarm_stream`
 - EN: Preview iqamah alarm  
-  BN: ইকামত অ্যালার্ম শুনুন  
+  BN: ইকামত এলার্ম শুনুন  
   `iqamah_preview_iqamah_alarm`
 - EN: Stop preview  
   BN: নমুনা থামান  
@@ -2955,19 +2956,19 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: যেকোনো সিস্টেম শব্দ বেছে নিন  
   `iqamah_pick_any_system_sound`
 - EN: Ringtone / alarm…  
-  BN: রিংটোন / অ্যালার্ম…  
+  BN: রিংটোন / এলার্ম…  
   `iqamah_ringtone_alarm`
 - EN: Iqamah alarm sound  
-  BN: ইকামত অ্যালার্মের শব্দ  
+  BN: ইকামত এলার্মের শব্দ  
   `iqamah_iqamah_alarm_sound`
 - EN: Quiet notification  
   BN: শান্ত নোটিফিকেশন  
   `iqamah_quiet_notification`
 - EN: Alarm volume  
-  BN: অ্যালার্ম ভলিউম  
+  BN: এলার্ম ভলিউম  
   `iqamah_alarm_volume`
 - EN: Full alarm sound  
-  BN: পূর্ণ অ্যালার্মের শব্দ  
+  BN: পূর্ণ এলার্মের শব্দ  
   `iqamah_full_alarm_sound`
 - EN: Custom minutes before  
   BN: নিজের মতো মিনিট দিন  
@@ -2976,7 +2977,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: শুক্রবারের জন্য আলাদাভাবে চালু করুন  
   `iqamah_separate_friday_opt_in`
 - EN: Before-Jumu'ah alarm  
-  BN: জুমআর আগের অ্যালার্ম  
+  BN: জুমআর আগের এলার্ম  
   `iqamah_before_jumu_ah_alarm`
 - EN: Fixed clock time · AM / PM  
   BN: নির্দিষ্ট সময় · এএম / পিএম  
@@ -3009,7 +3010,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: শান্ত নোটিফিকেশন · নোটিফিকেশনের ভলিউম ব্যবহার করে  
   `iqamah_quiet_notification_uses_notification_volu`
 - EN: Alarm volume · plays the iqamah sound below until stopped  
-  BN: অ্যালার্ম ভলিউম · না থামানো পর্যন্ত নিচের ইকামতের শব্দ বাজে  
+  BN: এলার্ম ভলিউম · না থামানো পর্যন্ত নিচের ইকামতের শব্দ বাজে  
   `iqamah_alarm_volume_plays_the_iqamah`
 - EN: Off by default · separate from the prayer-start adhan  
   BN: ডিফল্টভাবে বন্ধ · ওয়াক্ত শুরুর আযান থেকে আলাদা  
@@ -3018,10 +3019,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: আজ: ইকামত %1$s%2$s  
   `iqamah_today_iqamah`
 - EN: Today: iqamah %1$s%2$s · alarm %3$s  
-  BN: আজ: ইকামত %1$s%2$s · অ্যালার্ম %3$s  
+  BN: আজ: ইকামত %1$s%2$s · এলার্ম %3$s  
   `iqamah_today_iqamah_alarm`
 - EN: Time is before adhan today: no iqamah alarm will fire.  
-  BN: আজ সময়টি আযানের আগে পড়েছে: কোনো ইকামত অ্যালার্ম বাজবে না।  
+  BN: আজ সময়টি আযানের আগে পড়েছে: কোনো ইকামত এলার্ম বাজবে না।  
   `iqamah_time_is_before_adhan_today`
 - EN: After adhan  
   BN: আযানের পরে  
@@ -3036,10 +3037,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: নির্দিষ্ট ঘড়ির সময়  
   `iqamah_fixed_clock_time`
 - EN: Two separate alerts per prayer: the adhan alarm at prayer start (Settings › Notifications) and an optional before-iqamah alarm here. Iqamah times follow the adjusted start time from Settings › Calculation.  
-  BN: প্রতি নামাজে দুটি আলাদা সতর্কতা: ওয়াক্ত শুরুতে আযান অ্যালার্ম (সেটিংস › নোটিফিকেশন) এবং এখানে ঐচ্ছিক ইকামতের আগের অ্যালার্ম। ইকামতের সময় সেটিংস › হিসাব পদ্ধতির সমন্বিত শুরুর সময় অনুসরণ করে।  
+  BN: প্রতি নামাজে দুটি আলাদা সতর্কতা: ওয়াক্ত শুরুতে আযান এলার্ম (সেটিংস › নোটিফিকেশন) এবং এখানে ঐচ্ছিক ইকামতের আগের এলার্ম। ইকামতের সময় সেটিংস › হিসাব পদ্ধতির সমন্বিত শুরুর সময় অনুসরণ করে।  
   `iqamah_two_separate_alerts_per_prayer`
 - EN: Display on Times / Today; does not enable alarms  
-  BN: সময়সূচি ও নামাজ পাতায় দেখায়; অ্যালার্ম চালু করে না  
+  BN: সময়সূচি ও নামাজ পাতায় দেখায়; এলার্ম চালু করে না  
   `iqamah_display_on_times_today_does`
 - EN: Show iqamah times  
   BN: ইকামতের সময় দেখান  
@@ -3174,7 +3175,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: শব্দের নমুনা  
   `adhan_service_sound_preview`
 - EN: Iqamah alarm preview  
-  BN: ইকামত অ্যালার্মের নমুনা  
+  BN: ইকামত এলার্মের নমুনা  
   `adhan_service_iqamah_alarm_preview`
 
 ## alarm
@@ -3219,10 +3220,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
 ## notifications
 
 - EN: Shown while the before-iqamah alarm plays, and used as a loud fallback.  
-  BN: ইকামতের আগের অ্যালার্ম বাজার সময় দেখানো হয় এবং বিকল্প জোরালো সতর্কতা হিসেবে ব্যবহৃত হয়।  
+  BN: ইকামতের আগের এলার্ম বাজার সময় দেখানো হয় এবং বিকল্প জোরালো সতর্কতা হিসেবে ব্যবহৃত হয়।  
   `notifications_shown_while_the_before_iqamah`
 - EN: Before-iqamah alarm  
-  BN: ইকামতের আগের অ্যালার্ম  
+  BN: ইকামতের আগের এলার্ম  
   `notifications_before_iqamah_alarm`
 - EN: Iqama countdown  
   BN: ইকামতের কাউন্টডাউন  
@@ -3297,7 +3298,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: সব প্রস্তুত  
   `onboarding_you_re_all_set`
 - EN: Show an alarm screen over the lock screen  
-  BN: লক স্ক্রিনের ওপর অ্যালার্ম স্ক্রিন দেখান  
+  BN: লক স্ক্রিনের ওপর এলার্ম স্ক্রিন দেখান  
   `onboarding_show_an_alarm_screen_over`
 - EN: Full-screen adhan  
   BN: পূর্ণ স্ক্রিন আযান  
@@ -3312,10 +3313,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: অনুমতি দিতে ট্যাপ করুন  
   `onboarding_tap_to_allow`
 - EN: Alarms & reminders  
-  BN: অ্যালার্ম ও রিমাইন্ডার  
+  BN: এলার্ম ও রিমাইন্ডার  
   `onboarding_alarms_reminders`
 - EN: Android can delay alarms to save battery. These keep the adhan exactly on time. You can change them later in Settings → System.  
-  BN: ব্যাটারি বাঁচাতে অ্যান্ড্রয়েড অ্যালার্ম দেরি করাতে পারে। এগুলো চালু থাকলে আযান ঠিক সময়ে বাজে। পরে সেটিংস → সিস্টেম থেকে বদলাতে পারবেন।  
+  BN: ব্যাটারি বাঁচাতে অ্যান্ড্রয়েড এলার্ম দেরি করাতে পারে। এগুলো চালু থাকলে আযান ঠিক সময়ে বাজে। পরে সেটিংস → সিস্টেম থেকে বদলাতে পারবেন।  
   `onboarding_android_can_delay_alarms_to`
 - EN: Adhan on time  
   BN: সময়মতো আযান  
@@ -3390,7 +3391,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: ফোন সাইলেন্ট থাকলেও বাজে  
   `notification_plays_even_when_the_phone`
 - EN: Use alarm volume  
-  BN: অ্যালার্ম ভলিউম ব্যবহার করুন  
+  BN: এলার্ম ভলিউম ব্যবহার করুন  
   `notification_use_alarm_volume`
 - EN: Loop until stopped / max time  
   BN: না থামানো পর্যন্ত / সর্বোচ্চ সময় পর্যন্ত বারবার বাজবে  
@@ -3411,10 +3412,10 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: আযানের শব্দ  
   `notification_adhan_sound`
 - EN: Pick any ringtone, alarm or notification sound  
-  BN: যেকোনো রিংটোন, অ্যালার্ম বা নোটিফিকেশনের শব্দ বেছে নিন  
+  BN: যেকোনো রিংটোন, এলার্ম বা নোটিফিকেশনের শব্দ বেছে নিন  
   `notification_pick_any_ringtone_alarm_or`
 - EN: System ringtone / alarm…  
-  BN: সিস্টেম রিংটোন / অ্যালার্ম…  
+  BN: সিস্টেম রিংটোন / এলার্ম…  
   `notification_system_ringtone_alarm`
 - EN: Your sounds  
   BN: আপনার শব্দ  
@@ -3432,7 +3433,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: লক স্ক্রিনে আযান দেখাতে অ্যান্ড্রয়েড ১৪+ এ Prayer App-এর জন্য "পূর্ণ স্ক্রিন নোটিফিকেশন" অনুমতি দিতে হয়। পরের স্ক্রিনে Prayer App-এর সুইচটি চালু করে ফিরে আসুন।  
   `notification_android_14_requires_you_to`
 - EN: Allow full-screen alarms  
-  BN: পূর্ণ স্ক্রিন অ্যালার্মের অনুমতি দিন  
+  BN: পূর্ণ স্ক্রিন এলার্মের অনুমতি দিন  
   `notification_allow_full_screen_alarms`
 - EN: Pre-prayer reminder  
   BN: নামাজের আগের রিমাইন্ডার  
@@ -3447,7 +3448,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: কম্পন  
   `notification_vibrate`
 - EN: Lock-screen alarm with Stop / Snooze  
-  BN: থামান / পরে বাজান বাটনসহ লক স্ক্রিন অ্যালার্ম  
+  BN: থামান / পরে বাজান বাটনসহ লক স্ক্রিন এলার্ম  
   `notification_lock_screen_alarm_with_stop`
 - EN: Show full-screen notification  
   BN: পূর্ণ স্ক্রিন নোটিফিকেশন দেখান  
@@ -3495,7 +3496,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: %1$s — শুরুর সময়  
   `start_time_start_time`
 - EN: These change when each prayer STARTS. The adhan alarm, notifications, widgets, Today and tracking all use the adjusted time. To keep the real start time and add the masjid's congregation time instead, use Settings › Iqamah.  
-  BN: এগুলো প্রতিটি নামাজের ওয়াক্ত শুরুর সময় বদলায়। আযান অ্যালার্ম, নোটিফিকেশন, উইজেট, নামাজ পাতা ও ট্র্যাকিং সবই সমন্বিত সময় ব্যবহার করে। আসল শুরুর সময় রেখে মসজিদের জামাতের সময় যোগ করতে চাইলে সেটিংস › ইকামত ব্যবহার করুন।  
+  BN: এগুলো প্রতিটি নামাজের ওয়াক্ত শুরুর সময় বদলায়। আযান এলার্ম, নোটিফিকেশন, উইজেট, নামাজ পাতা ও ট্র্যাকিং সবই সমন্বিত সময় ব্যবহার করে। আসল শুরুর সময় রেখে মসজিদের জামাতের সময় যোগ করতে চাইলে সেটিংস › ইকামত ব্যবহার করুন।  
   `start_time_these_change_when_each_prayer`
 - EN: Prayer start time (adhan)  
   BN: নামাজ শুরুর সময় (আযান)  
@@ -3537,7 +3538,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: নিজে নির্ধারিত শহর ব্যবহৃত হচ্ছে  
   `system_manual_city_in_use`
 - EN: Needed for the lock-screen alarm  
-  BN: লক স্ক্রিন অ্যালার্মের জন্য দরকার  
+  BN: লক স্ক্রিন এলার্মের জন্য দরকার  
   `system_needed_for_the_lock_screen`
 - EN: Not needed (setting off)  
   BN: দরকার নেই (সেটিং বন্ধ)  
@@ -3561,7 +3562,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: অনুমতি আছে – আযান সময়মতো হবে  
   `system_allowed_adhan_is_on_time`
 - EN: Alarms & reminders (exact alarms)  
-  BN: অ্যালার্ম ও রিমাইন্ডার (নির্দিষ্ট অ্যালার্ম)  
+  BN: এলার্ম ও রিমাইন্ডার (নির্দিষ্ট এলার্ম)  
   `system_alarms_reminders_exact_alarms`
 - EN: Turned off – tap to enable  
   BN: বন্ধ আছে – চালু করতে ট্যাপ করুন  

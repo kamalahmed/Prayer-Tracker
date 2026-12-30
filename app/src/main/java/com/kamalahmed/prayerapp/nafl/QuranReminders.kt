@@ -74,6 +74,11 @@ class QuranReminders @Inject constructor(@param:ApplicationContext private val c
                 .setCategory(androidx.core.app.NotificationCompat.CATEGORY_REMINDER))
         } finally { reschedule() }
     }
+    /** Renames channels that already exist, e.g. after an update changes their wording. */
+    fun refreshChannels() {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(NORMAL) != null || nm.getNotificationChannel(SOUND) != null) createChannels()
+    }
     fun createChannels() {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannels(listOf(
