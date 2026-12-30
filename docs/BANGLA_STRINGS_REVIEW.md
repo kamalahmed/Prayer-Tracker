@@ -1,4 +1,4 @@
-# Bangla strings review (beta.18)
+# Bangla strings review (beta.19)
 
 All 1271 English / Bangla pairs in the app (plural forms counted separately), grouped by key prefix. Sources: `app/src/main/res/values/strings.xml` and `app/src/main/res/values-bn/strings.xml`.
 
@@ -33,7 +33,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
 - Ruqyah: রুকইয়াহ
 - Mosque: মসজিদ
 - Streak: ধারাবাহিকতা
-- AM / PM: এএম / পিএম
+- AM / PM: am / pm
 - Hijri date: হিজরি তারিখ
 - Alarm: এলার্ম
 
@@ -214,7 +214,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: শুধু ১২ ঘণ্টার ঘড়িতে  
   `widget_config_12_hour_clock_only`
 - EN: am / pm  
-  BN: এএম / পিএম  
+  BN: am / pm  
   `widget_config_am_pm`
 - EN: Icons  
   BN: আইকন  
@@ -2980,7 +2980,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: জুমআর আগের এলার্ম  
   `iqamah_before_jumu_ah_alarm`
 - EN: Fixed clock time · AM / PM  
-  BN: নির্দিষ্ট সময় · এএম / পিএম  
+  BN: নির্দিষ্ট সময় · am / pm  
   `iqamah_fixed_clock_time_am_pm`
 - EN: Jumu'ah at %1$s  
   BN: জুমআ %1$s-এ  
@@ -3028,7 +3028,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: আযানের পরে  
   `iqamah_after_adhan`
 - EN: Tap to set · AM / PM  
-  BN: নির্ধারণ করতে ট্যাপ করুন · এএম / পিএম  
+  BN: নির্ধারণ করতে ট্যাপ করুন · am / pm  
   `iqamah_tap_to_set_am_pm`
 - EN: Minutes after adhan  
   BN: আযানের কত মিনিট পরে  
@@ -3469,7 +3469,7 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: সময়গুলো ক্রমানুসারে রাখা হয় (প্রতিটি নামাজ আগেরটির পরে, এশা পরের ফজরের আগে)।  
   `start_time_times_are_kept_in_order`
 - EN: Isha before 12:00 PM counts as after midnight (the same night).  
-  BN: ১২:০০ পিএম-এর আগের এশা মধ্যরাতের পর (একই রাত) হিসেবে ধরা হয়।  
+  BN: ১২:০০ pm-এর আগের এশা মধ্যরাতের পর (একই রাত) হিসেবে ধরা হয়।  
   `start_time_isha_before_12_00_pm`
 - EN: Starts at %1$s  
   BN: শুরু %1$s-এ  
@@ -3835,16 +3835,16 @@ Placeholders such as `%1$s` and `%2$d` are filled in by the app and must stay in
   BN: %1$d মাস  
   `months.other`
 - EN: am  
-  BN: এএম  
+  BN: am  
   `time_am`
 - EN: pm  
-  BN: পিএম  
+  BN: pm  
   `time_pm`
 - EN: AM  
-  BN: এএম  
+  BN: am  
   `time_am_upper`
 - EN: PM  
-  BN: পিএম  
+  BN: pm  
   `time_pm_upper`
 - EN: %1$sh %2$sm  
   BN: %1$s ঘ. %2$s মি.  

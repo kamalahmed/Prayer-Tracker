@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.18 over beta.17 and check that Bangla uses এলার্ম. Phase 26 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: install the signed beta.19 over beta.18 and check Widget Studio previews plus Latin am/pm in Bangla. Phase 27 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -191,3 +191,9 @@ Current next step: install the signed beta.18 over beta.17 and check that Bangla
 - **Strings:** 49 occurrences of অ্যালার্ম became এলার্ম across 42 Bangla strings. A test keeps the old word out.
 - **Channels:** existing Quran reminder channels are refreshed on app start so renamed channels update.
 - **Results:** 394 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta18.md`. No push or publication.
+
+## Phase 27: Widget Studio previews + Bangla am/pm (v0.1.0-beta.19, versionCode 20), tag `phase-27-widget-preview`
+- **Blank previews:** concurrent Glance composes in Widget Studio cancelled each other; swallowed `CancellationException` left empty gradient cards. Fixed with a mutex, bitmap render path, and one-shot data load. Affects EN and BN; present since studio previews existed.
+- **Bangla am/pm:** Latin lowercase `am` / `pm` everywhere; Bangla digits kept for numbers.
+- **Regression:** `WidgetStudioRenderTest` (EN+BN pixel variance) and `WidgetPreviewBitmapTest`.
+- **Results:** 397 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta19.md`. Renders in `widget-renders/beta19/`. No push or publication.

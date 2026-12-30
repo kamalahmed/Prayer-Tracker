@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,7 +58,8 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     var data by remember { mutableStateOf<WidgetData?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
-    LaunchedEffect(refresh) {
+    // Load preview data once; do not tie it to resume refreshes (that cancelled in-flight Glance previews).
+    LaunchedEffect(Unit) {
         data = com.kamalahmed.prayerapp.core.safety.guard("WidgetStudio", "loadWidgetData") { widgetDeps(ctx).loadWidgetData() }
             ?: data.also { com.kamalahmed.prayerapp.core.safety.AppErrors.report(L.s(R.string.widget_studio_couldn_t_load_widget_previews)) }
     }
@@ -80,7 +80,7 @@ fun WidgetStudioScreen(onBack: () -> Unit) {
                     data?.let { d ->
                         Box(
                             Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF1B3B2F), Color(0xFF3A2A4F))))
-                                .horizontalScroll(rememberScrollState()).padding(vertical = 16.dp),
+                                 .padding(vertical = 16.dp),
                             contentAlignment = Alignment.Center,
                         ) { WidgetPreview(kind, WidgetStyle.defaults(kind), d, Modifier.padding(horizontal = 16.dp)) }
                     }

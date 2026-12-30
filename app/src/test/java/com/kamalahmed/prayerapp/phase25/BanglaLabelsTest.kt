@@ -93,18 +93,18 @@ class BanglaLabelsTest {
     }
 
     @Test fun clockPickerAndUpdateCheckUseBanglaAmPm() {
-        assertTrue(lastCheckedText(1_800_000_000_000L).let { it.endsWith("এএম") || it.endsWith("পিএম") })
+        assertTrue(lastCheckedText(1_800_000_000_000L).let { it.endsWith("am") || it.endsWith("pm") })
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         var picked = -1
         val bnDialog = showClockPicker(L.localized(activity), 9 * 60, false) {}
         ShadowLooper.idleMainLooper()
         val bnLabels = nodes(bnDialog.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(bnLabels.toString(), "এএম" in bnLabels && "পিএম" in bnLabels)
+        assertTrue(bnLabels.toString(), "am" in bnLabels && "pm" in bnLabels)
         bnDialog.dismiss()
         val d = showClockPicker(activity, 14 * 60 + 5, false) { picked = it }
         ShadowLooper.idleMainLooper()
         val labels = nodes(d.window!!.decorView).filterIsInstance<TextView>().map { it.text.toString() }
-        assertTrue(labels.toString(), "এএম" in labels && "পিএম" in labels)
+        assertTrue(labels.toString(), "am" in labels && "pm" in labels)
         d.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
         ShadowLooper.idleMainLooper()
         assertEquals(14 * 60 + 5, picked)

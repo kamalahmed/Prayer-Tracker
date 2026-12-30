@@ -78,7 +78,7 @@ class WidgetUiState(val style: WidgetStyle, val data: WidgetData, val interactiv
 
     fun time(t: ZonedDateTime) = TimeFormat.time(t, use24h, style.showAmPm)
     /** Bangla AM/PM words are wider than "am", so tight spots set them apart. */
-    val stackAmPm: Boolean get() = L.isBangla && !use24h && style.showAmPm
+    val stackAmPm: Boolean get() = !use24h && style.showAmPm
     val next: com.kamalahmed.prayerapp.core.prayer.PrayerEvent get() = if (style.timeMode == WidgetTimeMode.IQAMAH) data.iqamahEvents.firstOrNull { it.time > data.now } ?: data.next else data.next
     fun iqamahForNext(): ZonedDateTime? = data.iqamahEvents.firstOrNull { it.prayer == next.prayer && it.time >= next.time }?.time
     fun rowTime(r: WidgetRow): String = when (style.timeMode) {

@@ -3,8 +3,6 @@ package com.kamalahmed.prayerapp.widget
 import com.kamalahmed.prayerapp.core.i18n.L
 import com.kamalahmed.prayerapp.R
 
-import android.widget.FrameLayout
-import android.widget.RemoteViews
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,14 +46,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.glance.appwidget.ExperimentalGlanceRemoteViewsApi
-import androidx.glance.appwidget.GlanceRemoteViews
 import com.kamalahmed.prayerapp.ui.common.CardGroup
 import com.kamalahmed.prayerapp.ui.common.RowDivider
 import com.kamalahmed.prayerapp.ui.common.SectionHeader
@@ -72,29 +66,6 @@ fun previewSize(kind: WidgetKind): DpSize = when (kind) {
     WidgetKind.TASBIH -> DpSize(170.dp, 170.dp)
     WidgetKind.IQAMAH_TABLE -> DpSize(320.dp, 300.dp)
     WidgetKind.MINIMAL -> DpSize(300.dp, 64.dp)
-}
-
-/** Renders the real Glance widget composition to RemoteViews and shows it — a true live preview. */
-@OptIn(ExperimentalGlanceRemoteViewsApi::class)
-@Composable
-fun WidgetPreview(kind: WidgetKind, style: WidgetStyle, data: WidgetData, modifier: Modifier = Modifier, sizeOverride: DpSize? = null) {
-    val ctx = LocalContext.current
-    val size = sizeOverride ?: previewSize(kind)
-    var rv by remember { mutableStateOf<RemoteViews?>(null) }
-    LaunchedEffect(kind, style, data, size) {
-        rv = runCatching {
-            val previewData = if (kind == WidgetKind.TASBIH && data.counterItems.isEmpty()) data.copy(
-                counterItems = com.kamalahmed.prayerapp.nafl.NaflDefaults.items,
-                counterLogs = listOf(com.kamalahmed.prayerapp.nafl.NaflLog(data.now.withZoneSameInstant(java.time.ZoneId.systemDefault()).toLocalDate().toString(), style.counterId, 33)),
-            ) else data
-            GlanceRemoteViews().compose(ctx, size) { WidgetContent(kind, style, previewData, interactive = false) }.remoteViews
-        }.getOrNull()
-    }
-    AndroidView(
-        factory = { FrameLayout(it) },
-        update = { fl -> rv?.let { r -> fl.removeAllViews(); runCatching { fl.addView(r.apply(fl.context, fl)) } } },
-        modifier = modifier.size(size.width, size.height).semantics { contentDescription = L.s(R.string.widget_config_widget_preview) },
-    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

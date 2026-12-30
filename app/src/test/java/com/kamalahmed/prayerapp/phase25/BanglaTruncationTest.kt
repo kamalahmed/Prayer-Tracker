@@ -95,10 +95,10 @@ class BanglaTruncationTest {
     }
 
     @Test fun amPmAndHijriWording() {
-        assertEquals("এএম", bn["time_am"]); assertEquals("পিএম", bn["time_pm"])
-        assertEquals("এএম", bn["time_am_upper"]); assertEquals("পিএম", bn["time_pm_upper"])
+        assertEquals("am", bn["time_am"]); assertEquals("pm", bn["time_pm"])
+        assertEquals("am", bn["time_am_upper"]); assertEquals("pm", bn["time_pm_upper"])
         bn.forEach { (k, v) ->
-            assertFalse(k, v.contains("পূর্বাহ্ণ") || v.contains("অপরাহ্ণ"))
+            assertFalse(k, v.contains("পূর্বাহ্ণ") || v.contains("অপরাহ্ণ") || v.contains("এএম") || v.contains("পিএম"))
             assertFalse(k, v.contains("হিজরি দিন"))
         }
         en.filter { Regex("hijri (day|date)", RegexOption.IGNORE_CASE).containsMatchIn(it.value) }.keys.forEach {

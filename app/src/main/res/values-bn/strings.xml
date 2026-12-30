@@ -423,10 +423,10 @@
     <string name="nafl_item_alhamdulillah">আলহামদুলিল্লাহ</string>
     <string name="nafl_item_allahuakbar">আল্লাহু আকবার</string>
     <string name="nafl_item_lailaha">লা ইলাহা ইল্লাল্লাহ</string>
-    <string name="time_am">এএম</string>
-    <string name="time_pm">পিএম</string>
-    <string name="time_am_upper">এএম</string>
-    <string name="time_pm_upper">পিএম</string>
+    <string name="time_am">am</string>
+    <string name="time_pm">pm</string>
+    <string name="time_am_upper">am</string>
+    <string name="time_pm_upper">pm</string>
     <string name="countdown_hm">%1$s ঘ. %2$s মি.</string>
     <string name="countdown_m">%1$s মি.</string>
     <string name="weekday_mon_letter">সো</string>
@@ -894,7 +894,7 @@
     <string name="iqamah_custom_minutes_before">নিজের মতো মিনিট দিন</string>
     <string name="iqamah_separate_friday_opt_in">শুক্রবারের জন্য আলাদাভাবে চালু করুন</string>
     <string name="iqamah_before_jumu_ah_alarm">জুমআর আগের এলার্ম</string>
-    <string name="iqamah_fixed_clock_time_am_pm">নির্দিষ্ট সময় · এএম / পিএম</string>
+    <string name="iqamah_fixed_clock_time_am_pm">নির্দিষ্ট সময় · am / pm</string>
     <string name="iqamah_jumu_ah_at">জুমআ %1$s-এ</string>
     <string name="iqamah_min">%1$s মিনিট</string>
     <string name="iqamah_after_dhuhr_adhan">যোহরের আযানের পরে</string>
@@ -910,7 +910,7 @@
     <string name="iqamah_today_iqamah_alarm">আজ: ইকামত %1$s%2$s · এলার্ম %3$s</string>
     <string name="iqamah_time_is_before_adhan_today">আজ সময়টি আযানের আগে পড়েছে: কোনো ইকামত এলার্ম বাজবে না।</string>
     <string name="iqamah_after_adhan">আযানের পরে</string>
-    <string name="iqamah_tap_to_set_am_pm">নির্ধারণ করতে ট্যাপ করুন · এএম / পিএম</string>
+    <string name="iqamah_tap_to_set_am_pm">নির্ধারণ করতে ট্যাপ করুন · am / pm</string>
     <string name="iqamah_minutes_after_adhan">আযানের কত মিনিট পরে</string>
     <string name="iqamah_fixed_clock_time">নির্দিষ্ট ঘড়ির সময়</string>
     <string name="iqamah_two_separate_alerts_per_prayer">প্রতি নামাজে দুটি আলাদা সতর্কতা: ওয়াক্ত শুরুতে আযান এলার্ম (সেটিংস › নোটিফিকেশন) এবং এখানে ঐচ্ছিক ইকামতের আগের এলার্ম। ইকামতের সময় সেটিংস › হিসাব পদ্ধতির সমন্বিত শুরুর সময় অনুসরণ করে।</string>
@@ -1026,7 +1026,7 @@
     <string name="settings_could_not_read_that_audio">অডিও ফাইলটি পড়া যায়নি</string>
     <string name="settings_could_not_read_settings">সেটিংস পড়া যায়নি</string>
     <string name="start_time_times_are_kept_in_order">সময়গুলো ক্রমানুসারে রাখা হয় (প্রতিটি নামাজ আগেরটির পরে, এশা পরের ফজরের আগে)।</string>
-    <string name="start_time_isha_before_12_00_pm">১২:০০ পিএম-এর আগের এশা মধ্যরাতের পর (একই রাত) হিসেবে ধরা হয়।</string>
+    <string name="start_time_isha_before_12_00_pm">১২:০০ pm-এর আগের এশা মধ্যরাতের পর (একই রাত) হিসেবে ধরা হয়।</string>
     <string name="start_time_starts_at">শুরু %1$s-এ</string>
     <string name="start_time_new_start_today">আজকের নতুন শুরুর সময়: %1$s</string>
     <string name="start_time_set_from_the_masjid_s">মসজিদের ঘড়ির সময় থেকে নির্ধারণ করুন…</string>
@@ -1170,7 +1170,7 @@
     <string name="widget_config_always_show_full_layout">সবসময় পূর্ণ লেআউট দেখান</string>
     <string name="widget_config_islamic_midnight">ইসলামি মধ্যরাত</string>
     <string name="widget_config_12_hour_clock_only">শুধু ১২ ঘণ্টার ঘড়িতে</string>
-    <string name="widget_config_am_pm">এএম / পিএম</string>
+    <string name="widget_config_am_pm">am / pm</string>
     <string name="widget_config_icons">আইকন</string>
     <string name="widget_config_countdown">কাউন্টডাউন</string>
     <string name="widget_config_show">দেখান</string>
