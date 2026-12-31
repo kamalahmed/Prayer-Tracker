@@ -261,6 +261,7 @@ private fun SettingsDetail(d: SettingsDest, onBack: () -> Unit, open: (SettingsD
             }
             SettingsDest.BACKUP -> com.kamalahmed.prayerapp.backup.BackupScreen(hiltViewModel(), onBack = onBack)
             SettingsDest.WIDGETS -> com.kamalahmed.prayerapp.ui.widgets.WidgetStudioScreen(onBack = onBack)
+            SettingsDest.QURAN -> com.kamalahmed.prayerapp.hafezi.QuranSettingsScreen(onBack = onBack)
         }
     }
 }

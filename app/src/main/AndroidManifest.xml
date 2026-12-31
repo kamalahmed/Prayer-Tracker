@@ -19,6 +19,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- Lets the app see Hafezi Quran to read its shared reading stats (read-only). -->
+    <queries>
+        <package android:name="com.kamalahmed.hafeziquran" />
+    </queries>
+
     <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 

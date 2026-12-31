@@ -37,6 +37,7 @@ class PrayerApp : Application(), Configuration.Provider {
     @Inject lateinit var nafl: com.kamalahmed.prayerapp.nafl.NaflRepository
     @Inject lateinit var quranReminders: com.kamalahmed.prayerapp.nafl.QuranReminders
     @Inject lateinit var backups: com.kamalahmed.prayerapp.backup.BackupRepository
+    @Inject lateinit var hafeziSync: com.kamalahmed.prayerapp.hafezi.HafeziReadingSync
 
     val appScope = com.kamalahmed.prayerapp.core.safety.safeScope("PrayerApp")
 
@@ -61,10 +62,13 @@ class PrayerApp : Application(), Configuration.Provider {
         guard(TAG, "update worker") { com.kamalahmed.prayerapp.update.UpdateWorker.schedule(this, updatePrefs.autoCheck.value, updatePrefs.wifiOnly.value) }
         appScope.launch { guard(TAG, "startup backup") { backups.ensureTodaySnapshot() } }
         guard(TAG, "daily backup") { com.kamalahmed.prayerapp.backup.LocalBackupWorker.schedule(this) }
+        guard(TAG, "hafezi daily sync") { com.kamalahmed.prayerapp.hafezi.HafeziSyncWorker.scheduleDaily(this) }
+        guard(TAG, "hafezi observer") { hafeziSync.startObserving() }
         guard(TAG, "reschedule worker") { RescheduleWorker.enqueue(this) }
         appScope.launch { guard(TAG, "Quran reminders") { quranReminders.reschedule() } }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: android.app.Activity) {
+                guard(TAG, "hafezi resume sync") { hafeziSync.onResume() }
                 appScope.launch { guard(TAG,"resume update check") { updateManager.checkAutomatic() } }
                 appScope.launch { guard(TAG,"resume summaries") { val s=settings.current();if(s.summaryDaily || s.summaryWeekly) com.kamalahmed.prayerapp.summary.SummaryWorker.checkOnResume(this@PrayerApp) } }
             }

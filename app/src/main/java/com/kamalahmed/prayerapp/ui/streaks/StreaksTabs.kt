@@ -43,7 +43,7 @@ fun StreaksScreen(vm: HistoryViewModel = hiltViewModel(), onOpenSettings: (Setti
             Segmented(StreaksTab.entries.map { stringResource(it.label) }, tab.ordinal, { tab = StreaksTab.entries[it] })
         }
         when (tab) {
-            StreaksTab.HISTORY -> HistoryScreen(vm, reset) { action ->
+            StreaksTab.HISTORY -> com.kamalahmed.prayerapp.hafezi.ProvideHafeziDays { HistoryScreen(vm, reset) { action ->
                 when (action) {
                     CoachAction.IQAMAH_ALARM -> onOpenSettings(SettingsDest.IQAMA)
                     CoachAction.PRAYER_ALERTS -> onOpenSettings(SettingsDest.NOTIFICATIONS)
@@ -51,7 +51,7 @@ fun StreaksScreen(vm: HistoryViewModel = hiltViewModel(), onOpenSettings: (Setti
                     CoachAction.QADA -> tab = StreaksTab.QADA
                     CoachAction.STATS -> tab = StreaksTab.HISTORY
                 }
-            }
+            } }
             StreaksTab.QADA -> com.kamalahmed.prayerapp.ui.qada.QadaScreen(onHistory = { toHistory(HistoryRange.MONTH) })
             StreaksTab.NAFL -> com.kamalahmed.prayerapp.ui.nafl.NaflScreen(onHistory = { toHistory(HistoryRange.WEEK) })
         }

@@ -206,7 +206,7 @@ private fun WorshipRow(item: NaflItem, log: NaflLog?, toggle: () -> Unit, edit: 
             Text(item.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(when {
                 item.rakaat > 0 -> L.s(if (item.baseline) R.string.nafl_daily_sunnah else R.string.nafl_optional_slot, L.p(R.plurals.rakaat, item.rakaat))
-                item.id == "quran" -> L.s(R.string.nafl_pages_min, L.arg(log?.pages ?: 0), L.arg(log?.minutes ?: 0))
+                item.id == "quran" -> L.s(R.string.nafl_pages_min, L.arg(log?.pages ?: 0), L.arg(log?.minutes ?: 0)) + if (log?.fromHafezi == true) " · " + L.s(R.string.hafezi_from) else ""
                 item.isCounter -> if (item.dailyTarget > 0) L.s(R.string.nafl_count_target, L.n(log?.count ?: 0), L.n(item.dailyTarget)) else L.s(R.string.nafl_counted, L.n(log?.count ?: 0))
                 else -> L.s(R.string.nafl_logged, L.arg(log?.count ?: 0))
             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

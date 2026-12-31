@@ -1,4 +1,6 @@
 package com.kamalahmed.prayerapp.ui.history
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +78,7 @@ import java.time.LocalDate
             item != null -> ItemDetail(r, item, color, a, onPick)
             key == "quran" -> SimpleDetail(r, "quran", Gold, a, stringResource(R.string.unit_pages), { it.pages.toLong() }, { it.pages.toLong() }, { it.quran }) {
                 Note(stringResource(R.string.drill_quran_minutes, num(r.totals.minutes)))
+                HafeziDetailNote(r)
                 Note(stringResource(R.string.quran_run, days(r.quranRun)))
                 Link(stringResource(R.string.quran_reminders)) { a.coach(CoachAction.NAFL) }
             }
@@ -214,4 +217,11 @@ import java.time.LocalDate
             }
         }
     }
+}
+
+@Composable private fun HafeziDetailNote(r: com.kamalahmed.prayerapp.history.HistoryReport) {
+    val hafezi = com.kamalahmed.prayerapp.hafezi.LocalHafeziDays.current
+    val dates = r.days.map { it.date.toString() }.toSet()
+    val n = hafezi.count { it in dates }
+    if (n > 0) com.kamalahmed.prayerapp.hafezi.HafeziSourceLabel(stringResource(R.string.hafezi_from_days, num(n)))
 }

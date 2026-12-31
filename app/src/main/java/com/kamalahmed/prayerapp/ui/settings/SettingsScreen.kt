@@ -46,6 +46,7 @@ enum class SettingsDest(val route: String) {
     APP("settings/app"),
     BACKUP("settings/backup"),
     WIDGETS("settings/widgets"),
+    QURAN("settings/quran"),
 }
 
 @Composable
@@ -103,6 +104,8 @@ fun SettingsContent(
         SectionHeader(L.s(R.string.settings_widgets))
         CardGroup {
             ListRow(L.s(R.string.settings_widget_studio), subtitle = L.s(R.string.settings_themes_transparency_sizes_spacing), onClick = go(SettingsDest.WIDGETS), selected = selected == SettingsDest.WIDGETS)
+            RowDivider()
+            ListRow(L.s(R.string.settings_quran), subtitle = L.s(R.string.settings_quran_subtitle), onClick = go(SettingsDest.QURAN), selected = selected == SettingsDest.QURAN)
         }
         Spacer(Modifier.height(24.dp))
         Text(

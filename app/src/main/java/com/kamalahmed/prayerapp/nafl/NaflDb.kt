@@ -24,7 +24,16 @@ data class NaflItem(
     val displayName: String get() = NaflDefaults.displayName(id, name)
 }
 @Entity(tableName = "nafl_log", primaryKeys = ["date", "itemId"])
-data class NaflLog(val date: String, val itemId: String, val count: Int = 0, val pages: Int = 0, val minutes: Int = 0)
+data class NaflLog(
+    val date: String, val itemId: String, val count: Int = 0, val pages: Int = 0, val minutes: Int = 0,
+    /** Quran rows only: "" (unset), "manual" (entered by the user) or "hafezi" (filled from Hafezi Quran). */
+    @ColumnInfo(defaultValue = "''") val countSource: String = "",
+    @ColumnInfo(defaultValue = "''") val pagesSource: String = "",
+    @ColumnInfo(defaultValue = "''") val minutesSource: String = "",
+) {
+    val fromHafezi: Boolean get() = HAFEZI in setOf(countSource, pagesSource, minutesSource)
+    companion object { const val MANUAL = "manual"; const val HAFEZI = "hafezi" }
+}
 @Entity(tableName = "quran_reminder")
 data class QuranReminder(@PrimaryKey(autoGenerate = true) val id: Long = 0, val minute: Int, val enabled: Boolean = false, val alarmSound: Boolean = false)
 
@@ -43,6 +52,7 @@ interface NaflDao {
     @Upsert suspend fun saveLog(log: NaflLog)
     @Query("SELECT * FROM nafl_item WHERE id = :id") suspend fun item(id: String): NaflItem?
     @Query("SELECT * FROM nafl_log WHERE date = :date AND itemId = :id") suspend fun log(date: String, id: String): NaflLog?
+    @Query("SELECT * FROM nafl_log WHERE itemId = 'quran' AND date >= :from AND date <= :to ORDER BY date") suspend fun quranLogs(from: String, to: String): List<NaflLog>
     /** Room transaction serializes app and widget writes, including separate repository instances. */
     @Transaction suspend fun adjustCounter(date: String, id: String, delta: Int): CounterResult {
         val item = item(id) ?: throw IllegalArgumentException(L.s(R.string.nafl_db_counter_not_found))

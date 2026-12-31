@@ -24,7 +24,15 @@ class NaflRepository @Inject constructor(private val dao: NaflDao) {
         val item = dao.items().firstOrNull { it.id == id } ?: throw IllegalArgumentException(L.s(R.string.nafl_unknown_worship_item))
         require(count in 0..(if (item.rakaat > 0 || id == "quran") 1 else if (item.isCounter) 1_000_000 else 10_000))
         require(pages in 0..10_000 && minutes in 0..1440)
-        dao.saveLog(NaflLog(date.toString(), id, count, if (id == "quran") pages else 0, if (id == "quran") minutes else 0))
+        if (id != "quran") { dao.saveLog(NaflLog(date.toString(), id, count, 0, 0)); return@withLock }
+        val old = dao.log(date.toString(), id)
+        val p = pages; val m = minutes
+        dao.saveLog(NaflLog(
+            date.toString(), id, count, p, m,
+            countSource = manualSource(old?.countSource, old?.count, count, old != null),
+            pagesSource = manualSource(old?.pagesSource, old?.pages, p, old != null),
+            minutesSource = manualSource(old?.minutesSource, old?.minutes, m, old != null),
+        ))
     }
     suspend fun saveItem(item: NaflItem) = mutex.withLock {
         val old = dao.items().firstOrNull { it.id == item.id } ?: throw IllegalArgumentException(L.s(R.string.nafl_unknown_worship_item))
@@ -53,5 +61,19 @@ class NaflRepository @Inject constructor(private val dao: NaflDao) {
         require(r.id == 0L || all.any { it.id == r.id })
         require(all.none { it.id != r.id && it.minute == r.minute }) { L.s(R.string.nafl_a_reminder_already_exists_at) }
         dao.saveReminder(r)
+    }
+
+    companion object {
+        /**
+         * A user edit marks a Quran field as manual when its value changes, or when the user saves a non-zero value
+         * that had no source yet. Unchanged Hafezi values stay "hafezi", so they keep following Hafezi as it grows.
+         */
+        fun manualSource(oldSource: String?, oldValue: Int?, newValue: Int, existed: Boolean): String {
+            val src = oldSource.orEmpty()
+            if (!existed) return if (newValue > 0) NaflLog.MANUAL else ""
+            if (oldValue != newValue) return NaflLog.MANUAL
+            if (src.isEmpty() && newValue > 0) return NaflLog.MANUAL
+            return src
+        }
     }
 }

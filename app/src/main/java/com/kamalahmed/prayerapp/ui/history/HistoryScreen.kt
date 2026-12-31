@@ -403,6 +403,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
         else -> Bars(bucketBars(r, a.openDay) { listOf(it.totals.pages.toLong() to Gold) }, showValues = r.range == HistoryRange.WEEK)
     }
     if (r.range != HistoryRange.DAY) Note(stringResource(R.string.quran_run, days(r.quranRun)))
+    HafeziHistoryNote(r)
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Link(stringResource(R.string.quran_detail)) { open("quran") }
         Link(stringResource(R.string.quran_reminders)) { a.coach(CoachAction.NAFL) }
@@ -501,5 +502,16 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
         },
         dismissButton = { TextButton(onClick = onOpen) { Text(stringResource(R.string.open_day)) } },
         confirmButton = { TextButton(onClick = onClose) { Text(stringResource(R.string.action_done)) } },
+    )
+}
+
+/** Shows how much of the visible Quran history was filled from Hafezi Quran. */
+@Composable private fun HafeziHistoryNote(r: com.kamalahmed.prayerapp.history.HistoryReport) {
+    val hafezi = com.kamalahmed.prayerapp.hafezi.LocalHafeziDays.current
+    val dates = r.days.map { it.date.toString() }.toSet()
+    val n = hafezi.count { it in dates }
+    if (n > 0) com.kamalahmed.prayerapp.hafezi.HafeziSourceLabel(
+        if (r.range == com.kamalahmed.prayerapp.history.HistoryRange.DAY && n == 1) stringResource(R.string.hafezi_from)
+        else stringResource(R.string.hafezi_from_days, num(n)),
     )
 }

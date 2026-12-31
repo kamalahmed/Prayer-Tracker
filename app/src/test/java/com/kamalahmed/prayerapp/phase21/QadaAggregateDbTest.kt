@@ -113,7 +113,7 @@ class QadaAggregateDbTest {
             assertEquals(3, room.qada().entries().size)
             assertEquals(5, room.qada().config()!!.dailyGoal)
             assertEquals(1, room.dao().all().size)
-            assertEquals(4, room.openHelper.readableDatabase.version)
+            assertEquals(5, room.openHelper.readableDatabase.version)
         } finally { room.close() }
     }
 }

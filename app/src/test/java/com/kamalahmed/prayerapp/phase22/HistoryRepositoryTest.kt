@@ -54,7 +54,7 @@ class HistoryRepositoryTest {
         assertEquals(2, repo.itemStreak("istighfar", today))
         val week = repo.report(HistoryRange.WEEK, today, today, Prayer.obligatory)
         assertEquals(10, week.totals.fard.prayed)
-        assertEquals(4, db.openHelper.readableDatabase.version)
+        assertEquals(5, db.openHelper.readableDatabase.version)
         assertEquals(50, db.dao().all().size); assertEquals(4, db.qada().entryCount())
     }
 

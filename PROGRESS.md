@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: install the signed beta.19 over beta.18 and check Widget Studio previews plus Latin am/pm in Bangla. Phase 27 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: test the signed beta.20 together with the Hafezi Quran reading-stats build. Phase 28 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -197,3 +197,10 @@ Current next step: install the signed beta.19 over beta.18 and check Widget Stud
 - **Bangla am/pm:** Latin lowercase `am` / `pm` everywhere; Bangla digits kept for numbers.
 - **Regression:** `WidgetStudioRenderTest` (EN+BN pixel variance) and `WidgetPreviewBitmapTest`.
 - **Results:** 397 tests, 0 failures; lint 0 errors. Review in `docs/REVIEW_beta19.md`. Renders in `widget-renders/beta19/`. No push or publication.
+
+## Phase 28: Hafezi Quran reading sync (v0.1.0-beta.20, versionCode 21), tag `phase-28-hafezi-sync`
+- **Sync:** reads Hafezi Quran's read-only provider `com.kamalahmed.hafeziquran.readingstats` after verifying Hafezi's signing certificate. Runs on resume (throttled), via a ContentObserver, daily in WorkManager, and after boot/update.
+- **Merge:** manual entries win; Hafezi fills only empty minutes/pages; Hafezi values grow but never shrink; source columns mark "From Hafezi Quran". Quran read = at least 60 s or 1 page.
+- **Database:** v4 → v5 adds `countSource`, `pagesSource`, `minutesSource`. Backups include them.
+- **UI:** Settings › Quran with toggle, status, Sync now and 365-day backfill, in English and Bangla.
+- **Results:** 417 tests, 0 failures; lint 0 errors. Contract in `docs/HAFEZI_SYNC_CONTRACT.md`; review in `docs/REVIEW_beta20.md`. No push or publication.

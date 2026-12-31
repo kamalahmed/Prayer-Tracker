@@ -31,6 +31,9 @@ class BootReceiver : BroadcastReceiver() {
             }
             return
         }
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            guard("BootReceiver", "hafezi sync") { com.kamalahmed.prayerapp.hafezi.HafeziSyncWorker.runOnce(context.applicationContext) }
+        }
         launchAsync("BootReceiver") {
             guard("BootReceiver", "channels") { Channels.create(context) }
             guard("BootReceiver", "rescheduleAll") { scheduler.rescheduleAll() }

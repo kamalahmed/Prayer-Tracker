@@ -100,7 +100,7 @@ class BackupRepository @Inject constructor(
         if(folder!=uri?.toString()) edit.remove("last_folder").remove("folder_document").remove("folder_error")
         check(edit.commit())
     }
-    private suspend fun exportUnlocked(): String = db.withTransaction { BackupCodec.capture(db.openHelper.writableDatabase,4,BackupUserPrefs.capture(ctx)) }
+    private suspend fun exportUnlocked(): String = db.withTransaction { BackupCodec.capture(db.openHelper.writableDatabase,5,BackupUserPrefs.capture(ctx)) }
     suspend fun exportJson(): String=withContext(Dispatchers.IO) { mutex.withLock { exportUnlocked() } }
     fun preview(text: String): String {
         val root=BackupCodec.decode(text); validatePreferences(root.getJSONObject("preferences"))
@@ -195,7 +195,21 @@ class BackupRepository @Inject constructor(
             "nafl_log" -> {
                 val date=row.getString("date"); val id=row.getString("itemId")
                 if(!exists("date=? AND itemId=?",arrayOf(date,id))) false else {
-                    sql.execSQL("UPDATE nafl_log SET count=MAX(count,?), pages=MAX(pages,?), minutes=MAX(minutes,?) WHERE date=? AND itemId=?",arrayOf(row.getLong("count"),row.getLong("pages"),row.getLong("minutes"),date,id)); true
+                    val before=sql.query("SELECT count,pages,minutes,countSource,pagesSource,minutesSource FROM nafl_log WHERE date=? AND itemId=?",arrayOf(date,id)).use { c -> c.moveToFirst(); (0 until 6).map { if (it<3) c.getLong(it).toString() else c.getString(it).orEmpty() } }
+                    sql.execSQL("UPDATE nafl_log SET count=MAX(count,?), pages=MAX(pages,?), minutes=MAX(minutes,?) WHERE date=? AND itemId=?",arrayOf(row.getLong("count"),row.getLong("pages"),row.getLong("minutes"),date,id))
+                    // Source follows the value that won: a manual value stays manual.
+                    listOf("count" to "countSource","pages" to "pagesSource","minutes" to "minutesSource").forEachIndexed { i,(v,s) ->
+                        val lv=before[i].toLong(); val ls=before[i+3]; val bv=row.getLong(v); val bs=row.optString(s)
+                        val winner=when {
+                            lv>bv -> ls
+                            bv>lv -> bs
+                            ls=="manual" || bs=="manual" -> "manual"
+                            ls=="hafezi" || bs=="hafezi" -> "hafezi"
+                            else -> ""
+                        }
+                        if (winner!=ls) sql.execSQL("UPDATE nafl_log SET `$s`=? WHERE date=? AND itemId=?",arrayOf(winner,date,id))
+                    }
+                    true
                 }
             }
             "qada_entry" -> exists("prayer=? AND count=? AND date=? AND at=?",arrayOf(row.getString("prayer"),row.getLong("count"),row.getString("date"),row.getLong("at")))

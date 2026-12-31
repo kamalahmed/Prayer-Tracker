@@ -53,7 +53,7 @@ interface PrayerLogDao {
 
 @Database(
     entities = [PrayerLog::class, com.kamalahmed.prayerapp.qada.QadaDebt::class, com.kamalahmed.prayerapp.qada.QadaEntry::class, com.kamalahmed.prayerapp.qada.QadaConfig::class, com.kamalahmed.prayerapp.nafl.NaflItem::class, com.kamalahmed.prayerapp.nafl.NaflLog::class, com.kamalahmed.prayerapp.nafl.QuranReminder::class],
-    version = 4, exportSchema = true,
+    version = 5, exportSchema = true,
 )
 abstract class TrackerDatabase : RoomDatabase() {
     abstract fun dao(): PrayerLogDao
@@ -86,7 +86,15 @@ abstract class TrackerDatabase : RoomDatabase() {
                 db.execSQL("UPDATE `nafl_item` SET `type` = 'COUNTER' WHERE id = 'dhikr'")
             }
         }
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        /** v4 -> v5 (beta.20): per-field source on worship logs, for the Hafezi Quran sync. Existing rows keep every value and get "" (treated as the user's own when non-zero). */
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `nafl_log` ADD COLUMN `countSource` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `nafl_log` ADD COLUMN `pagesSource` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE `nafl_log` ADD COLUMN `minutesSource` TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
