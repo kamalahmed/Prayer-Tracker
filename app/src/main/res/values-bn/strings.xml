@@ -117,12 +117,12 @@
     <string name="date_month_short">MMM yyyy</string>
     <string name="date_year">yyyy</string>
     <plurals name="days"><item quantity="one">%1$d দিন</item><item quantity="other">%1$d দিন</item></plurals>
-    <string name="streaks_title">ধারাবাহিকতা</string>
+    <string name="streaks_title">ইতিহাস</string>
     <string name="tab_history">ইতিহাস</string>
     <string name="tab_qada">কাযা</string>
     <string name="tab_nafl">নফল</string>
     <string name="home_history">আপনার ইতিহাস</string>
-    <string name="home_history_sub">ধারাবাহিকতায় দিন, সপ্তাহ, মাস ও বছর</string>
+    <string name="home_history_sub">দিন, সপ্তাহ, মাস, বছর ও সব সময়</string>
     <string name="range_day">দিন</string>
     <string name="range_week">সপ্তাহ</string>
     <string name="range_month">মাস</string>
@@ -635,7 +635,7 @@
     <string name="nafl_future_days_cannot_be_logged">ভবিষ্যতের দিনের জন্য লেখা যায় না</string>
     <string name="quran_reminders_quran_reminders_alarm_sound">কুরআন রিমাইন্ডার (এলার্মের শব্দ)</string>
     <string name="quran_reminders_quran_reading_reminders">কুরআন তিলাওয়াতের রিমাইন্ডার</string>
-    <string name="quran_reminders_take_a_moment_to_read">একটু সময় নিয়ে তিলাওয়াত করুন, তারপর ধারাবাহিকতা → নফল-এ লিখে রাখুন।</string>
+    <string name="quran_reminders_take_a_moment_to_read">একটু সময় নিয়ে তিলাওয়াত করুন, তারপর নামাজ → নফল লিখুন থেকে লিখে রাখুন।</string>
     <string name="quran_reminders_time_to_read_quran">কুরআন তিলাওয়াতের সময় হয়েছে</string>
     <string name="quran_reminders_could_not_schedule_a_quran">কুরআন রিমাইন্ডার নির্ধারণ করা যায়নি। নোটিফিকেশন ও এলার্মের অনুমতি দেখুন।</string>
     <string name="qada_reminder_worker_qada_goal">কাযার লক্ষ্য</string>
@@ -730,7 +730,7 @@
     <string name="tasbih_activity_of">%1$s-এর মধ্যে</string>
     <string name="tasbih_activity_complete">×%1$s সম্পন্ন</string>
     <string name="tasbih_activity_count_today_tap_to_add">%1$s গুনুন, আজ %2$s। এক যোগ করতে ট্যাপ করুন</string>
-    <string name="tasbih_activity_no_enabled_counters_add_or">কোনো চালু কাউন্টার নেই। ধারাবাহিকতা → নফল → ইবাদতের তালিকা সাজান থেকে কাউন্টার যোগ বা চালু করুন।</string>
+    <string name="tasbih_activity_no_enabled_counters_add_or">কোনো চালু কাউন্টার নেই। নামাজ → নফল লিখুন → ইবাদতের তালিকা সাজান থেকে কাউন্টার যোগ বা চালু করুন।</string>
     <string name="tasbih_activity_loading_counters">কাউন্টার লোড হচ্ছে…</string>
     <string name="tasbih_activity_tasbih">তাসবিহ</string>
     <string name="tasbih_could_not_load_counters_reopen">কাউন্টার লোড করা যায়নি। আবার চেষ্টা করতে এই স্ক্রিনটি পুনরায় খুলুন; সংরক্ষিত গণনা অপরিবর্তিত আছে।</string>
@@ -1201,7 +1201,7 @@
     <string name="widget_config_accent">প্রধান রং</string>
     <string name="widget_config_theme">থিম</string>
     <string name="widget_config_times_to_show">যে সময়গুলো দেখাবে</string>
-    <string name="widget_config_add_custom_counters_in_streaks">ধারাবাহিকতা → নফল → ইবাদতের তালিকা সাজান থেকে নিজস্ব কাউন্টার যোগ করুন।</string>
+    <string name="widget_config_add_custom_counters_in_streaks">নামাজ → নফল লিখুন → ইবাদতের তালিকা সাজান থেকে নিজস্ব কাউন্টার যোগ করুন।</string>
     <string name="widget_config_tap_to_switch_wallpaper">ওয়ালপেপার বদলাতে ট্যাপ করুন</string>
     <string name="widget_config_save">"  সংরক্ষণ করুন"</string>
     <string name="widget_config_add_widget">"  উইজেট যোগ করুন"</string>
@@ -1291,4 +1291,33 @@
     <string name="hafezi_rule_note">হাফেজী কুরআনে অন্তত ১ মিনিট পড়া বা অন্তত ১ পৃষ্ঠা রেকর্ড হলে সেই দিন কুরআন পড়া হয়েছে বলে চিহ্নিত হয়। মিনিট নিকটতম মিনিটে রাউন্ড করা হয়।</string>
     <string name="hafezi_from">হাফেজী কুরআন থেকে</string>
     <string name="hafezi_from_days">%1$s দিন হাফেজী কুরআন থেকে</string>
+
+    <string name="range_all">সব সময়</string>
+    <string name="history_since">%1$s থেকে</string>
+    <string name="history_title">ইতিহাস</string>
+    <string name="history_subtitle">আপনার আমলের পরিসংখ্যান</string>
+    <string name="history_log">কাযা বা নফল লিখুন</string>
+    <string name="history_log_short">লিখুন</string>
+    <string name="prayers_log_qada">কাযা লিখুন</string>
+    <string name="prayers_log_qada_sub">ছুটে যাওয়া নামাজ ও কাযা লিপিবদ্ধ করুন</string>
+    <string name="prayers_log_nafl">নফল লিখুন</string>
+    <string name="prayers_log_nafl_sub">সুন্নত, নফল নামাজ ও তিলাওয়াত চিহ্নিত করুন</string>
+    <string name="tips_hide">পরামর্শ লুকান</string>
+    <string name="tips_show">পরামর্শ দেখান</string>
+    <string name="tips_hidden">পরামর্শ লুকানো আছে।</string>
+    <string name="tips_options">পরামর্শের বিকল্প</string>
+    <string name="tips_settings">পরামর্শের সেটিংস</string>
+    <string name="settings_history_tips">ইতিহাসে পরামর্শ দেখান</string>
+    <string name="settings_history_tips_sub">আপনার পছন্দ সংরক্ষিত থাকে এবং ব্যাকআপে অন্তর্ভুক্ত হয়।</string>
+    <string name="settings_history">ইতিহাস</string>
+    <string name="duration_reading">তিলাওয়াতের সময়</string>
+    <string name="back">ফিরে যান</string>
+    <string name="all_time_by_month">প্রতি মাসে</string>
+    <string name="all_time_by_year">প্রতি বছর</string>
+
+    <string name="nafl_pages_duration">%1$s পৃষ্ঠা · %2$s</string>
+    <string name="summary_quran_duration">কুরআন তিলাওয়াতের সময়: %1$s</string>
+    <string name="all_time_show_months">মাসিক ইতিহাস দেখুন</string>
+    <string name="all_time_show_years">বাৎসরিক ইতিহাস দেখুন</string>
+    <string name="all_time_hide_list">ইতিহাস লুকান</string>
 </resources>

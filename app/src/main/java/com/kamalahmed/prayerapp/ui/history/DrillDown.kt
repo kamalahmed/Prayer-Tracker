@@ -10,7 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kamalahmed.prayerapp.R
 import com.kamalahmed.prayerapp.core.model.Prayer
+import com.kamalahmed.prayerapp.history.HistoryBucket
 import com.kamalahmed.prayerapp.history.HistoryDay
 import com.kamalahmed.prayerapp.history.HistoryRange
 import com.kamalahmed.prayerapp.history.HistoryReport
@@ -55,12 +56,16 @@ import java.time.LocalDate
         key == "quran" -> stringResource(R.string.sec_quran) to Gold
         else -> stringResource(R.string.sec_qada) to Gold
     }
+    CompositionLocalProvider(LocalDetailPeriod provides spanTitle(r)) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.clickable(role = Role.Button, onClick = onBack).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = AccentGreen)
-            Text(stringResource(R.string.drill_back), color = AccentGreen, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.clickable(role = Role.Button, onClick = onBack).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = AccentGreen)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(title, color = color, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(spanTitle(r), color = TextSecondary, fontSize = 12.sp)
+            }
         }
-        Text(title, color = color, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         val chips: List<Pair<String, String>> = when {
             prayer != null -> Prayer.obligatory.map { "p:${it.name}" to stringResource(it.nameRes()) }
             item != null -> (if (item.isCounter) r.counters else if (item.baseline) r.sunnahItems else r.otherItems).map { "i:${it.id}" to it.displayName }
@@ -72,12 +77,18 @@ import java.time.LocalDate
                     .background(if (k == key) color else Card).clickable(role = Role.Tab) { onPick(k) }.padding(horizontal = 12.dp, vertical = 8.dp))
             }
         }
-        Column { RangeBar(r, listOf(HistoryRange.WEEK, HistoryRange.MONTH, HistoryRange.YEAR), a) }
+        Column { RangeBar(r, HistoryRange.entries.filter { it != HistoryRange.DAY || r.range == HistoryRange.DAY }, a) }
         when {
             prayer != null -> PrayerDetail(r, prayer, a, onPick, onEdit)
             item != null -> ItemDetail(r, item, color, a, onPick)
-            key == "quran" -> SimpleDetail(r, "quran", Gold, a, stringResource(R.string.unit_pages), { it.pages.toLong() }, { it.pages.toLong() }, { it.quran }) {
-                Note(stringResource(R.string.drill_quran_minutes, num(r.totals.minutes)))
+            key == "quran" -> SimpleDetail(r, "quran", Gold, a, stringResource(R.string.unit_pages), { it.pages.toLong() }, { it.pages.toLong() }, { it.quran }, daily = { d ->
+                if (d.pages > 0 || d.minutes > 0) stringResource(R.string.fmt_dot, num(d.pages), com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(d.minutes))
+                else num(d.pages)
+            }, bucket = { b ->
+                if (b.totals.pages > 0 || b.totals.minutes > 0) stringResource(R.string.fmt_dot, num(b.totals.pages), com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(b.totals.minutes))
+                else num(b.totals.pages)
+            }) {
+                Note(stringResource(R.string.fmt_pair, stringResource(R.string.duration_reading), com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(r.totals.minutes)))
                 HafeziDetailNote(r)
                 Note(stringResource(R.string.quran_run, days(r.quranRun)))
                 Link(stringResource(R.string.quran_reminders)) { a.coach(CoachAction.NAFL) }
@@ -85,6 +96,7 @@ import java.time.LocalDate
             else -> QadaDetail(r, a)
         }
         Spacer(Modifier.height(24.dp))
+    }
     }
 }
 
@@ -122,6 +134,10 @@ import java.time.LocalDate
             HistoryRange.YEAR -> {
                 Bars(bucketBars(r) { it.totals.prayer(p).segments() })
                 YearGrid(r.span.start, r.span.end, r.today, cell, describe, onEdit)
+            }
+            HistoryRange.ALL -> {
+                Sub(stringResource(if (r.byYearBuckets) R.string.all_time_by_year else R.string.all_time_by_month))
+                Bars(bucketBars(r) { it.totals.prayer(p).segments() })
             }
             else -> Bars(bucketBars(r, onEdit) { it.totals.prayer(p).segments() }, max = 1, height = 70.dp)
         }
@@ -166,10 +182,13 @@ import java.time.LocalDate
 
 @Composable private fun SimpleDetail(
     r: HistoryReport, id: String, color: Color, a: HistoryActions, unit: String,
-    total: (HistoryTotals) -> Long, perDay: (HistoryDay) -> Long, active: (HistoryDay) -> Boolean, footer: @Composable ColumnScope.() -> Unit,
+    total: (HistoryTotals) -> Long, perDay: (HistoryDay) -> Long, active: (HistoryDay) -> Boolean,
+    daily: (@Composable (HistoryDay) -> String)? = null,
+    bucket: (@Composable (HistoryBucket) -> String)? = null,
+    footer: @Composable ColumnScope.() -> Unit,
 ) {
     val streak by produceState<Int?>(null, id, r.today, r.totals) { value = a.itemStreak(id, r.today) }
-    val activeDays = r.days.count(active)
+    val activeDays = if (r.range == HistoryRange.ALL) r.totals.item(id).days else r.days.count(active)
     HCard {
         Column { Big(num(total(r.totals)), unit); Compare(r, total(r.totals) - total(r.previous)) }
         Note(stringResource(R.string.fmt_dot, days(activeDays), stringResource(R.string.drill_rate, activeDays * 100 / r.totals.days.coerceAtLeast(1))))
@@ -180,10 +199,13 @@ import java.time.LocalDate
                 val x = r.day(d)
                 when { x == null -> heat(null); !active(x) -> heat(0f); else -> color.copy(alpha = 0.3f + 0.6f * (perDay(x).toFloat() / top)) }
             }, { d -> stringResource(R.string.chart_value, date(d, R.string.date_day), num(r.day(d)?.let(perDay) ?: 0)) }, a.openDay)
-        } else Bars(bucketBars(r, a.openDay) { listOf(total(it.totals) to color) }, showValues = r.range == HistoryRange.WEEK)
+        } else {
+            if (r.range == HistoryRange.ALL) Sub(stringResource(if (r.byYearBuckets) R.string.all_time_by_year else R.string.all_time_by_month))
+            Bars(bucketBars(r, a.openDay) { listOf(total(it.totals) to color) }, showValues = r.range == HistoryRange.WEEK)
+        }
         footer()
     }
-    DailyList(r, a) { num(perDay(it)) }
+    DailyList(r, a, bucket = { b -> bucket?.invoke(b) ?: num(total(b.totals)) }) { d -> daily?.invoke(d) ?: num(perDay(d)) }
 }
 
 @Composable private fun QadaDetail(r: HistoryReport, a: HistoryActions) {
@@ -202,15 +224,29 @@ import java.time.LocalDate
         Note(stringResource(R.string.qada_separate))
         Link(stringResource(R.string.log_qada)) { a.coach(CoachAction.QADA) }
     }
-    DailyList(r, a) { num(it.qadaTotal) }
+    DailyList(r, a, bucket = { num(it.totals.qadaTotal) }) { num(it.qadaTotal) }
 }
 
-@Composable private fun DailyList(r: HistoryReport, a: HistoryActions, value: @Composable (HistoryDay) -> String) {
+@Composable private fun DailyList(r: HistoryReport, a: HistoryActions, bucket: @Composable (HistoryBucket) -> String = { num(it.totals.fard.prayed) }, value: @Composable (HistoryDay) -> String) {
     var open by rememberSaveable { mutableStateOf(false) }
     HCard {
-        Sub(stringResource(R.string.sub_daily))
-        TextButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.drill_hide_daily else R.string.drill_show_daily)) }
-        if (open) r.days.asReversed().forEach { d ->
+        Sub(stringResource(if (r.range != HistoryRange.ALL) R.string.sub_daily else if (r.byYearBuckets) R.string.all_time_by_year else R.string.all_time_by_month))
+        TextButton(onClick = { open = !open }) {
+            val label = when {
+                r.range == HistoryRange.ALL && open -> R.string.all_time_hide_list
+                r.range == HistoryRange.ALL && r.byYearBuckets -> R.string.all_time_show_years
+                r.range == HistoryRange.ALL -> R.string.all_time_show_months
+                open -> R.string.drill_hide_daily
+                else -> R.string.drill_show_daily
+            }
+            Text(stringResource(label))
+        }
+        if (open && r.range == HistoryRange.ALL) r.buckets.asReversed().forEach { b ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(bucketName(r, b), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                Text(bucket(b), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+            }
+        } else if (open) r.days.asReversed().forEach { d ->
             Row(Modifier.fillMaxWidth().clickable { a.openDay(d.date) }.padding(vertical = 4.dp)) {
                 Text(date(d.date, R.string.date_day_long), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                 Text(value(d), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
@@ -222,6 +258,40 @@ import java.time.LocalDate
 @Composable private fun HafeziDetailNote(r: com.kamalahmed.prayerapp.history.HistoryReport) {
     val hafezi = com.kamalahmed.prayerapp.hafezi.LocalHafeziDays.current
     val dates = r.days.map { it.date.toString() }.toSet()
-    val n = hafezi.count { it in dates }
+    val n = hafezi.count { d ->
+        if (r.range == HistoryRange.ALL) com.kamalahmed.prayerapp.history.HistoryBuilder.parse(d)?.let { it in r.span } == true
+        else d in dates
+    }
     if (n > 0) com.kamalahmed.prayerapp.hafezi.HafeziSourceLabel(stringResource(R.string.hafezi_from_days, num(n)))
+}
+
+@Composable internal fun StreakDetail(r: HistoryReport, onBack: () -> Unit) {
+    CompositionLocalProvider(LocalDetailPeriod provides spanTitle(r)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.clickable(role = Role.Button, onClick = onBack).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back), tint = AccentGreen)
+            Spacer(Modifier.width(10.dp))
+            Column {
+                Text(stringResource(R.string.streak_history), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(spanTitle(r), color = TextSecondary, fontSize = 12.sp)
+            }
+        }
+        HCard {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Mini(num(r.streaks.current), stringResource(R.string.streak_current), Modifier.weight(1f).fillMaxHeight(), Gold)
+                Mini(num(r.streaks.best), stringResource(R.string.streak_best), Modifier.weight(1f).fillMaxHeight(), Gold)
+                Mini(num(r.totals.fullDays), stringResource(R.string.streak_full), Modifier.weight(1f).fillMaxHeight(), AccentGreen)
+            }
+            val all = r.streaks.runs
+            if (all.isEmpty()) Note(stringResource(R.string.streak_none))
+            all.take(40).forEach { run ->
+                val span = if (run.start == run.end) date(run.start, R.string.date_short_year)
+                    else stringResource(R.string.fmt_range, date(run.start, R.string.date_short), date(run.end, R.string.date_short_year))
+                Text(stringResource(R.string.streak_run, days(run.days), span), style = MaterialTheme.typography.bodySmall)
+            }
+            if (all.size > 40) Note(stringResource(R.string.streak_more, 40, all.size))
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+    }
 }

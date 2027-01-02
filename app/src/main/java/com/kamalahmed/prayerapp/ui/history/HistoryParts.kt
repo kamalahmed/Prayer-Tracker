@@ -84,6 +84,7 @@ internal val DhikrBlue = Color(0xFF7FB2FF)
     HistoryRange.WEEK -> R.string.range_week
     HistoryRange.MONTH -> R.string.range_month
     HistoryRange.YEAR -> R.string.range_year
+    HistoryRange.ALL -> R.string.range_all
 }
 
 fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
@@ -120,14 +121,11 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 @Composable internal fun weekday(d: DayOfWeek, style: TextStyle = TextStyle.SHORT): String = d.getDisplayName(style, locale())
 
 @Composable internal fun spanTitle(r: HistoryReport): String = when (r.range) {
-    HistoryRange.DAY -> when (r.span.start) {
-        r.today -> stringResource(R.string.history_today)
-        r.today.minusDays(1) -> stringResource(R.string.history_yesterday)
-        else -> date(r.span.start, R.string.date_day)
-    }
+    HistoryRange.DAY -> date(r.span.start, R.string.date_day)
     HistoryRange.WEEK -> stringResource(R.string.fmt_range, date(r.span.start, R.string.date_short), date(r.span.end, R.string.date_short))
     HistoryRange.MONTH -> date(r.span.start, R.string.date_month)
     HistoryRange.YEAR -> date(r.span.start, R.string.date_year)
+    HistoryRange.ALL -> stringResource(R.string.history_since, date(r.span.start, R.string.date_short_year))
 }
 
 @Composable internal fun versus(r: HistoryReport): String = when (r.range) {
@@ -135,6 +133,7 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
     HistoryRange.WEEK -> stringResource(if (r.today in r.span) R.string.history_vs_last_week else R.string.history_vs_prev_week)
     HistoryRange.MONTH -> r.prevSpan.start.month.getDisplayName(TextStyle.SHORT, locale())
     HistoryRange.YEAR -> date(r.prevSpan.start, R.string.date_year)
+    HistoryRange.ALL -> ""
 }
 
 @Composable internal fun spanSubtitle(r: HistoryReport): String {
@@ -147,14 +146,30 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 @Composable internal fun bucketLabel(r: HistoryReport, b: HistoryBucket): String = when (r.range) {
     HistoryRange.YEAR -> b.start.month.getDisplayName(TextStyle.NARROW, locale())
     HistoryRange.MONTH -> num(b.start.dayOfMonth)
+    HistoryRange.ALL -> if (r.byYearBuckets) date(b.start, R.string.date_year)
+        else if (r.buckets.size > 7) b.start.month.getDisplayName(TextStyle.NARROW, locale())
+        else b.start.month.getDisplayName(TextStyle.SHORT, locale())
     else -> weekday(b.start.dayOfWeek)
 }
 
 @Composable internal fun bucketName(r: HistoryReport, b: HistoryBucket): String =
-    if (r.range == HistoryRange.YEAR) date(b.start, R.string.date_month) else date(b.start, R.string.date_day)
+    if (r.range == HistoryRange.ALL && r.byYearBuckets) date(b.start, R.string.date_year)
+    else if (r.range == HistoryRange.YEAR || r.range == HistoryRange.ALL) date(b.start, if (b.start.month == b.end.month && b.start.year == b.end.year) R.string.date_month else R.string.date_year)
+    else date(b.start, R.string.date_day)
+
+internal val LocalDetailPeriod = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+internal val LocalCardHeader = androidx.compose.runtime.staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 @Composable internal fun HCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    val period = LocalDetailPeriod.current
+    val header = LocalCardHeader.current
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (header != null) header()
+        else if (period != null) Text(period, color = TextSecondary, fontSize = 11.sp, modifier = Modifier.align(Alignment.End))
+        if (header != null) androidx.compose.runtime.CompositionLocalProvider(LocalCardHeader provides null) { content() }
+        else content()
+    }
 }
 
 @Composable internal fun Sub(text: String) {
@@ -232,13 +247,15 @@ fun Prayer.tint(): Color = prayerColors[QadaPrayer.of(name)] ?: AccentGreen
 
 internal fun Counts.segments() = listOf(onTime.toLong() to AccentGreen, late.toLong() to Gold, missed.toLong() to Danger)
 
-internal data class Bar(val label: String, val name: String, val segments: List<Pair<Long, Color>>, val present: Boolean = true, val onClick: (() -> Unit)? = null)
+internal data class Bar(val label: String, val name: String, val segments: List<Pair<Long, Color>>, val present: Boolean = true, val onClick: (() -> Unit)? = null, val axis: String? = null)
 
 @Composable internal fun Bars(bars: List<Bar>, max: Long? = null, showValues: Boolean = false, height: Dp = 110.dp) {
     if (bars.isEmpty()) return
     val top = (max ?: bars.maxOf { b -> b.segments.sumOf { it.first } }).coerceAtLeast(1)
     val dense = bars.size > 14
     val every = if (bars.size > 14) 5 else 1
+    val lifetime = bars.any { it.axis != null }
+    Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(if (dense) 2.dp else 6.dp)) {
         bars.forEachIndexed { i, b ->
             val total = b.segments.sumOf { it.first }
@@ -255,7 +272,52 @@ internal data class Bar(val label: String, val name: String, val segments: List<
                     }
                 }
                 val show = every == 1 || i == 0 || (i + 1) % every == 0
-                Text(if (show) b.label else "", fontSize = 10.sp, color = TextSecondary, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.padding(top = 3.dp))
+                if (!lifetime) Text(if (show) b.label else "", fontSize = 10.sp, color = TextSecondary, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible, modifier = Modifier.padding(top = 3.dp))
+            }
+        }
+    }
+    if (lifetime) LifetimeAxis(bars)
+    }
+}
+
+@Composable private fun LifetimeAxis(bars: List<Bar>) {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+        val count = (maxWidth / ((if (L.isBangla) 54.dp else 40.dp) * scale)).toInt().coerceIn(2, 6).coerceAtMost(bars.size)
+        val indices = if (count <= 1) listOf(0) else (0 until count).map {
+            Math.round(it * (bars.size - 1).toFloat() / (count - 1))
+        }.distinct()
+        androidx.compose.ui.layout.Layout(
+            content = {
+                indices.forEach { i ->
+                    Text(bars[i].axis.orEmpty(), fontSize = 10.sp, lineHeight = 13.sp, color = TextSecondary, maxLines = 2,
+                        textAlign = when {
+                            indices.size > 1 && i == 0 -> TextAlign.Start
+                            indices.size > 1 && i == bars.lastIndex -> TextAlign.End
+                            else -> TextAlign.Center
+                        })
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { measurables, c ->
+            val ps = measurables.map { it.measure(c.copy(minWidth = 0, minHeight = 0)) }
+            val w = c.maxWidth
+            val gap = 4.dp.roundToPx()
+            val xs = ps.mapIndexed { k, p ->
+                val center = ((indices[k] + 0.5f) / bars.size * w).toInt()
+                (center - p.width / 2).coerceIn(0, (w - p.width).coerceAtLeast(0))
+            }
+            layout(w, ps.maxOfOrNull { it.height } ?: 0) {
+                var previousEnd = -gap
+                ps.forEachIndexed { k, p ->
+                    val last = k == ps.lastIndex
+                    val fitsPrevious = xs[k] >= previousEnd + gap
+                    val fitsLast = last || k == 0 || xs[k] + p.width + gap <= xs.last()
+                    if (k == 0 || (last && ps.size > 1) || (fitsPrevious && fitsLast)) {
+                        p.placeRelative(xs[k], 0)
+                        previousEnd = xs[k] + p.width
+                    }
+                }
             }
         }
     }
@@ -263,7 +325,11 @@ internal data class Bar(val label: String, val name: String, val segments: List<
 
 @Composable internal fun bucketBars(r: HistoryReport, onDay: ((LocalDate) -> Unit)? = null, f: (HistoryBucket) -> List<Pair<Long, Color>>): List<Bar> =
     r.buckets.map { b ->
-        Bar(bucketLabel(r, b), bucketName(r, b), f(b), b.elapsed, if (onDay != null && b.start == b.end) ({ onDay(b.start) }) else null)
+        Bar(bucketLabel(r, b), bucketName(r, b), f(b), b.elapsed, if (onDay != null && b.start == b.end) ({ onDay(b.start) }) else null,
+            axis = if (r.range == HistoryRange.ALL) {
+                val year = date(b.start, R.string.date_year)
+                if (r.byYearBuckets) year else b.start.month.getDisplayName(if (L.isBangla) TextStyle.FULL else TextStyle.SHORT, locale()) + "\n" + year
+            } else null)
     }
 
 @Composable internal fun Stack(parts: List<Pair<Float, Color>>, modifier: Modifier = Modifier) {

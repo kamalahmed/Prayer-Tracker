@@ -61,6 +61,7 @@ abstract class TrackerDatabase : RoomDatabase() {
 
     abstract fun nafl(): com.kamalahmed.prayerapp.nafl.NaflDao
     abstract fun history(): com.kamalahmed.prayerapp.history.HistoryDao
+    abstract fun historyAllTime(): com.kamalahmed.prayerapp.history.HistoryAllTimeDao
 
     companion object {
         /** v1 -> v2 (beta.6): adds the Qada (make-up prayer) tables. prayer_log is untouched. */

@@ -73,7 +73,7 @@ class Phase22UiTest {
         rule.setContent { PrayerTheme { Surface { CoachCard(CoachUi(insights, false), {}, {}, { hidden = it }) } } }
         rule.onNodeWithText("More tips").performClick()
         rule.onNodeWithText("Made on your phone from your own logs").assertExists()
-        rule.onNodeWithText("Hide coach").performClick()
+        rule.onNodeWithText("Hide tips").performClick()
         assertTrue(hidden)
     }
 

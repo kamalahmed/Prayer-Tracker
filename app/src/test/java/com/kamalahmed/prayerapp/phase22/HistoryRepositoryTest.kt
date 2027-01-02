@@ -43,7 +43,7 @@ class HistoryRepositoryTest {
         db.qada().upsertConfig(QadaConfig(setupDone = true))
         repeat(3) { db.qada().insert(QadaEntry(prayer = "FAJR", count = 2, date = today.toString())) }
         db.qada().insert(QadaEntry(prayer = "FAJR", count = 4, date = today.minusDays(200).toString()))
-        val repo = HistoryRepository(db)
+        val repo = HistoryRepository(db, ApplicationProvider.getApplicationContext())
         val r = repo.report(HistoryRange.DAY, today, today, listOf(Prayer.FAJR))
         assertEquals(10, r.streaks.current)
         assertEquals(50, r.streaks.inRow)
@@ -60,7 +60,7 @@ class HistoryRepositoryTest {
 
     @Test fun boundedReadsStillKnowWhenTrackingStarted() = runBlocking {
         fullDay(today.minusDays(100))
-        val repo = HistoryRepository(db)
+        val repo = HistoryRepository(db, ApplicationProvider.getApplicationContext())
         val r = repo.report(HistoryRange.WEEK, today.minusWeeks(1), today, emptyList())
         assertEquals(35, r.totals.fard.missed)
         val insights = repo.insights(today, Prayer.obligatory, System.currentTimeMillis(), emptySet())
@@ -73,7 +73,7 @@ class HistoryRepositoryTest {
         db.dao().upsert(PrayerLog("broken", "FAJR", PrayerStatus.ON_TIME))
         db.nafl().saveLog(NaflLog("broken", "quran", 1))
         db.qada().insert(QadaEntry(prayer = "NOPE", count = 1, date = today.toString()))
-        val r = HistoryRepository(db).report(HistoryRange.YEAR, today, today, emptyList())
+        val r = HistoryRepository(db, ApplicationProvider.getApplicationContext()).report(HistoryRange.YEAR, today, today, emptyList())
         assertEquals(0, r.totals.qadaTotal)
         assertEquals(12, r.buckets.size)
     }

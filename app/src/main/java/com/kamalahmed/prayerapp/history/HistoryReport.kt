@@ -77,19 +77,24 @@ data class HistoryReport(
     val quranItem: NaflItem?,
     val streaks: HistoryStreaks,
     val qada: QadaReport?,
+    val bestDayOverride: Pair<LocalDate, Int>? = null,
+    val quranRunOverride: Int? = null,
+    val fardRunOverride: Int? = null,
+    val byYearBuckets: Boolean = false,
+    val weekdayOverride: Map<Prayer, List<Pair<DayOfWeek, Int?>>>? = null,
 ) {
     val range get() = span.range
     val sunnahPossible get() = totals.days * 12
-    val comparable get() = !previous.isEmpty
+    val comparable get() = range != HistoryRange.ALL && !previous.isEmpty
     val bestDay: HistoryDay? get() = days.filter { it.fard.prayed > 0 }
         .maxWithOrNull(compareBy<HistoryDay> { it.fard.prayed }.thenBy { it.fard.onTime }.thenByDescending { it.date })
-    val quranRun: Int get() = longestRun(days) { it.quran }
-    val fardRun: Int get() = longestRun(days) { it.allFive }
+    val quranRun: Int get() = quranRunOverride ?: longestRun(days) { it.quran }
+    val fardRun: Int get() = fardRunOverride ?: longestRun(days) { it.allFive }
     val otherDays: Int get() = otherItems.sumOf { totals.item(it.id).days }
     fun day(d: LocalDate) = days.firstOrNull { it.date == d }
 
     /** On-time share (0..100) of [p] per weekday; null when that weekday had nothing due. */
-    fun weekdayOnTime(p: Prayer): List<Pair<DayOfWeek, Int?>> = DayOfWeek.entries.map { wd ->
+    fun weekdayOnTime(p: Prayer): List<Pair<DayOfWeek, Int?>> = weekdayOverride?.get(p) ?: DayOfWeek.entries.map { wd ->
         val c = days.filter { it.date.dayOfWeek == wd }.fold(Counts()) { a, d -> a + countsFor(d, p) }
         wd to if (c.due == 0) null else Math.round(c.onTime * 100f / c.due)
     }

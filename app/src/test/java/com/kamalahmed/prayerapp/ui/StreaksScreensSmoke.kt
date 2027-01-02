@@ -69,13 +69,21 @@ abstract class StreaksScreensSmoke {
         n.performClick(); settle()
     }
     private fun scrollTo(text: String) {
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true)); settle()
+        val scrolls = compose.onAllNodes(hasScrollAction())
+        val count = scrolls.fetchSemanticsNodes().size
+        var last: Throwable? = null
+        for (i in count - 1 downTo 0) {
+            try {
+                scrolls[i].performScrollToNode(hasText(text, substring = true)); settle(); return
+            } catch (e: Throwable) { last = e }
+        }
+        throw last ?: AssertionError("No scrollable for $text")
     }
     private fun noError(where: String) = assertNull("error on $where: ${AppErrors.latest.value}", AppErrors.latest.value)
 
     @Test fun naflTabLoadsAndPersistsACheckmark() {
         AppErrors.latest.value = null
-        settle(); click("Streaks"); click("Nafl")
+        settle(); click("Prayers"); click("Log Nafl")
         awaitText("Daily Sunnah")
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
         val db = Room.databaseBuilder(ctx, TrackerDatabase::class.java, "tracker.db").addMigrations(*TrackerDatabase.MIGRATIONS).allowMainThreadQueries().build()
@@ -94,15 +102,17 @@ abstract class StreaksScreensSmoke {
     @Test fun statsPeriodsAndQadaRender() {
         AppErrors.latest.value = null
         settle()
-        click("Streaks")
+        click("History")
         awaitText("Current streak")
         val month = LocalDate.now().month.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.getDefault())
         for ((p, marker) in listOf("Month" to month, "Year" to "YEAR AT A GLANCE", "Week" to "vs last week", "Day" to "Tap a prayer to mark")) {
+            compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Your worship statistics"))
+            settle()
             click(p)
             awaitText(marker); scrollTo("Streak history"); noError(p)
         }
-        click("Year"); awaitText("YEAR AT A GLANCE")
-        click("Qada")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Your worship statistics")); settle(); click("Year"); awaitText("YEAR AT A GLANCE")
+        click("Prayers"); click("Log Qada")
         awaitText("Make up missed prayers")
         click("1 yr")
         click("Save")

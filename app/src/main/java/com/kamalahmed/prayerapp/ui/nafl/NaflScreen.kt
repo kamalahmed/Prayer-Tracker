@@ -206,7 +206,7 @@ private fun WorshipRow(item: NaflItem, log: NaflLog?, toggle: () -> Unit, edit: 
             Text(item.displayName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             Text(when {
                 item.rakaat > 0 -> L.s(if (item.baseline) R.string.nafl_daily_sunnah else R.string.nafl_optional_slot, L.p(R.plurals.rakaat, item.rakaat))
-                item.id == "quran" -> L.s(R.string.nafl_pages_min, L.arg(log?.pages ?: 0), L.arg(log?.minutes ?: 0)) + if (log?.fromHafezi == true) " · " + L.s(R.string.hafezi_from) else ""
+                item.id == "quran" -> L.s(R.string.nafl_pages_duration, L.arg(log?.pages ?: 0), com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(log?.minutes ?: 0)) + if (log?.fromHafezi == true) " · " + L.s(R.string.hafezi_from) else ""
                 item.isCounter -> if (item.dailyTarget > 0) L.s(R.string.nafl_count_target, L.n(log?.count ?: 0), L.n(item.dailyTarget)) else L.s(R.string.nafl_counted, L.n(log?.count ?: 0))
                 else -> L.s(R.string.nafl_logged, L.arg(log?.count ?: 0))
             }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -230,6 +230,9 @@ private fun LogEditor(item: NaflItem, log: NaflLog?, dismiss: () -> Unit, save: 
             if (item.id == "quran") {
                 NumberField(L.s(R.string.nafl_pages_optional), pages, { pages = it })
                 NumberField(L.s(R.string.nafl_minutes_optional), minutes, { minutes = it })
+                minutes.toIntOrNull()?.takeIf { it >= 60 && it <= 1440 }?.let {
+                    Text(com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(it), style = MaterialTheme.typography.bodySmall)
+                }
                 Text(L.s(R.string.nafl_pages_minutes_do_not_check), style = MaterialTheme.typography.bodySmall)
             }
             if (!valid) Text(L.s(R.string.nafl_enter_a_valid_count_up), color = Danger, style = MaterialTheme.typography.bodySmall)

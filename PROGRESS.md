@@ -33,7 +33,7 @@ To resume: `git tag -l 'phase-*'`, check out the latest, and continue with the n
 - Not yet verified on a device: the end-to-end update install. It needs a second, higher release published on GitHub.
 
 ## What's next
-Current next step: test the signed beta.20 together with the Hafezi Quran reading-stats build. Phase 28 is committed/tagged locally only; do not push or publish without a separate request.
+Current next step: test the signed beta.21 History redesign on a phone and an unfolded Fold. Phase 29 is committed/tagged locally only; do not push or publish without a separate request.
 
 ## Phase 10 — Feedback (v0.1.0-beta.2, versionCode 3) — tag `phase-10-feedback`
 - Masjid finder rebuilt on OSM Overpass: 2 endpoints, timeouts, User-Agent, 24h cache per ~1km cell, offline and error states, list sorted by distance, geo: intent.
@@ -204,3 +204,10 @@ Current next step: test the signed beta.20 together with the Hafezi Quran readin
 - **Database:** v4 → v5 adds `countSource`, `pagesSource`, `minutesSource`. Backups include them.
 - **UI:** Settings › Quran with toggle, status, Sync now and 365-day backfill, in English and Bangla.
 - **Results:** 417 tests, 0 failures; lint 0 errors. Contract in `docs/HAFEZI_SYNC_CONTRACT.md`; review in `docs/REVIEW_beta20.md`. No push or publication.
+
+## Phase 29: History redesign (v0.1.0-beta.21, versionCode 22), tag `phase-29-history-v2`
+- **History:** replaces Streaks; one date and period bar with Day / Week / Month / Year / All time. Cards and detail pages show the selected time frame. Two columns on wide screens, one on phones.
+- **All time:** lifetime totals from grouped SQL queries, monthly or yearly charts; no database change (v5).
+- **Logging:** Qada and Nafl are opened from Prayers or the History log button. Detail and logging pages are full screen.
+- **Tips and durations:** tips can be hidden and restored from Settings or History; reading durations use one shared hours-and-minutes formatter in English and Bangla.
+- **Results:** 429 tests, 0 failures; lint 0 errors, 153 warnings; debug and instrumentation APKs assembled. Review in `docs/REVIEW_beta21.md`. Renders in `widget-renders/beta21/`. No push or publication.

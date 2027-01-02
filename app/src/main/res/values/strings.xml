@@ -120,12 +120,12 @@
     <string name="date_year">yyyy</string>
     <plurals name="days"><item quantity="one">%1$d day</item><item quantity="other">%1$d days</item></plurals>
     <!-- Streaks -->
-    <string name="streaks_title">Streaks</string>
+    <string name="streaks_title">History</string>
     <string name="tab_history">History</string>
     <string name="tab_qada">Qada</string>
     <string name="tab_nafl">Nafl</string>
     <string name="home_history">Your history</string>
-    <string name="home_history_sub">Day, week, month and year in Streaks</string>
+    <string name="home_history_sub">Day, week, month, year and all time</string>
     <!-- History -->
     <string name="range_day">Day</string>
     <string name="range_week">Week</string>
@@ -163,7 +163,7 @@
     <string name="hint_tap_prayer">tap a prayer</string>
     <string name="hint_optional">optional</string>
     <plurals name="counters"><item quantity="one">%1$d counter</item><item quantity="other">%1$d counters</item></plurals>
-    <string name="health_attention">needs attention</string>
+    <string name="health_attention">Needs attention</string>
     <string name="label_prayed">prayed</string>
     <string name="label_on_time_n">%1$s on time</string>
     <string name="label_late_n">%1$s late</string>
@@ -644,7 +644,7 @@
     <string name="nafl_future_days_cannot_be_logged">Future days cannot be logged</string>
     <string name="quran_reminders_quran_reminders_alarm_sound">Quran reminders (alarm sound)</string>
     <string name="quran_reminders_quran_reading_reminders">Quran reading reminders</string>
-    <string name="quran_reminders_take_a_moment_to_read">Take a moment to read, then log it in Streaks → Nafl.</string>
+    <string name="quran_reminders_take_a_moment_to_read">Take a moment to read, then log it in Prayers → Log Nafl.</string>
     <string name="quran_reminders_time_to_read_quran">Time to read Quran</string>
     <string name="quran_reminders_could_not_schedule_a_quran">Could not schedule a Quran reminder. Check notification and alarm permissions.</string>
     <string name="qada_reminder_worker_qada_goal">Qada goal</string>
@@ -739,7 +739,7 @@
     <string name="tasbih_activity_of">of %1$s</string>
     <string name="tasbih_activity_complete">×%1$s complete</string>
     <string name="tasbih_activity_count_today_tap_to_add">Count %1$s, %2$s today. Tap to add one</string>
-    <string name="tasbih_activity_no_enabled_counters_add_or">No enabled counters. Add or enable a counter in Streaks → Nafl → Customize worship.</string>
+    <string name="tasbih_activity_no_enabled_counters_add_or">No enabled counters. Add or enable a counter in Prayers → Log Nafl → Customize worship.</string>
     <string name="tasbih_activity_loading_counters">Loading counters…</string>
     <string name="tasbih_activity_tasbih">Tasbih</string>
     <string name="tasbih_could_not_load_counters_reopen">Could not load counters. Reopen this screen to retry; saved counts are unchanged.</string>
@@ -1210,7 +1210,7 @@
     <string name="widget_config_accent">Accent</string>
     <string name="widget_config_theme">Theme</string>
     <string name="widget_config_times_to_show">Times to show</string>
-    <string name="widget_config_add_custom_counters_in_streaks">Add custom counters in Streaks → Nafl → Customize worship.</string>
+    <string name="widget_config_add_custom_counters_in_streaks">Add custom counters in Prayers → Log Nafl → Customize worship.</string>
     <string name="widget_config_tap_to_switch_wallpaper">Tap to switch wallpaper</string>
     <string name="widget_config_save">"  Save"</string>
     <string name="widget_config_add_widget">"  Add widget"</string>
@@ -1301,4 +1301,33 @@
     <string name="hafezi_rule_note">A day is marked as Quran read when Hafezi Quran recorded at least 1 minute of reading or at least 1 page. Minutes are rounded to the nearest minute.</string>
     <string name="hafezi_from">From Hafezi Quran</string>
     <string name="hafezi_from_days">%1$s days from Hafezi Quran</string>
+
+    <string name="range_all">All time</string>
+    <string name="history_since">Since %1$s</string>
+    <string name="history_title">History</string>
+    <string name="history_subtitle">Your worship statistics</string>
+    <string name="history_log">Log Qada or Nafl</string>
+    <string name="history_log_short">Log</string>
+    <string name="prayers_log_qada">Log Qada</string>
+    <string name="prayers_log_qada_sub">Record missed prayers and make-up prayers</string>
+    <string name="prayers_log_nafl">Log Nafl</string>
+    <string name="prayers_log_nafl_sub">Mark Sunnah, voluntary prayers and reading</string>
+    <string name="tips_hide">Hide tips</string>
+    <string name="tips_show">Show tips</string>
+    <string name="tips_hidden">Tips are hidden.</string>
+    <string name="tips_options">Tips options</string>
+    <string name="tips_settings">Tips settings</string>
+    <string name="settings_history_tips">Show tips in History</string>
+    <string name="settings_history_tips_sub">Your choice is saved and included in backups.</string>
+    <string name="settings_history">History</string>
+    <string name="duration_reading">Reading time</string>
+    <string name="back">Back</string>
+    <string name="all_time_by_month">By month</string>
+    <string name="all_time_by_year">By year</string>
+
+    <string name="nafl_pages_duration">%1$s pages · %2$s</string>
+    <string name="summary_quran_duration">Quran reading time: %1$s</string>
+    <string name="all_time_show_months">Show monthly history</string>
+    <string name="all_time_show_years">Show yearly history</string>
+    <string name="all_time_hide_list">Hide history</string>
 </resources>

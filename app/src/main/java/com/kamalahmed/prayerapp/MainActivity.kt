@@ -16,6 +16,7 @@ class MainActivity : LocalizedActivity() {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) com.kamalahmed.prayerapp.ui.nav.ImmersiveNav.reset()
         handleIntent(intent)
         setContent {
             PrayerTheme {

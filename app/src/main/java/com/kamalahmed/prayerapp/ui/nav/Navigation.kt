@@ -26,7 +26,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.automirrored.filled.List
@@ -42,6 +42,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -55,6 +56,7 @@ import com.kamalahmed.prayerapp.ui.streaks.TodayTracker
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.kamalahmed.prayerapp.ui.settings.NotificationSettingsScreen
 import com.kamalahmed.prayerapp.ui.settings.SettingsDest
+import com.kamalahmed.prayerapp.ui.settings.HistoryTipsSettings
 import com.kamalahmed.prayerapp.ui.settings.SettingsScreen
 import com.kamalahmed.prayerapp.ui.settings.SoundSettingsScreen
 import com.kamalahmed.prayerapp.ui.settings.SystemScreen
@@ -68,7 +70,7 @@ import com.kamalahmed.prayerapp.ui.theme.Card
 enum class TopDest(val route: String, private val labelRes: Int, val icon: ImageVector) {
     PRAYERS("prayers", R.string.nav_prayers, Icons.Filled.History),
     TIMES("times", R.string.nav_times, Icons.AutoMirrored.Filled.List),
-    STREAKS("streaks", R.string.streaks_title, Icons.Filled.LocalFireDepartment),
+    STREAKS("streaks", R.string.streaks_title, Icons.Outlined.BarChart),
     QIBLA("qibla", R.string.qibla_title, Icons.Filled.Navigation),
     SETTINGS("settings", R.string.nav_settings, Icons.Filled.Settings);
     val label: String get() = L.s(labelRes)
@@ -96,6 +98,9 @@ fun PrayerAppRoot() {
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
     val current = backStack?.destination?.route
+    val detailOpen by ImmersiveNav.detail.collectAsStateWithLifecycle()
+    val logTarget by ImmersiveNav.log.collectAsStateWithLifecycle()
+    val immersive = (detailOpen && current == TopDest.STREAKS.route) || logTarget != null
     val back: () -> Unit = { nav.popBackStack() }
     val goTop: (TopDest) -> Unit = { d ->
         nav.navigate(d.route) {
@@ -117,7 +122,7 @@ fun PrayerAppRoot() {
                 containerColor = MaterialTheme.colorScheme.background,
                 snackbarHost = { androidx.compose.material3.SnackbarHost(snackbar) },
                 bottomBar = {
-                    if (!spec.useRail) NavigationBar(containerColor = Card) {
+                    if (!spec.useRail && !immersive) NavigationBar(containerColor = Card) {
                         TopDest.entries.forEach { d ->
                             NavigationBarItem(
                                 selected = current == d.route, onClick = { goTop(d) },
@@ -133,7 +138,7 @@ fun PrayerAppRoot() {
                 },
             ) { padding ->
                 Row(Modifier.fillMaxSize().padding(padding)) {
-                    if (spec.useRail) {
+                    if (spec.useRail && !immersive) {
                         NavigationRail(containerColor = Card, modifier = Modifier.fillMaxHeight()) {
                             Spacer(Modifier.weight(1f))
                             TopDest.entries.forEach { d ->
@@ -150,7 +155,22 @@ fun PrayerAppRoot() {
                             Spacer(Modifier.weight(1f))
                         }
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { AppNavHost(nav, back, spec) }
+                    Box(Modifier.weight(1f).fillMaxHeight()) {
+                        Box(Modifier.fillMaxSize().then(if (logTarget != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+                            AppNavHost(nav, back, spec)
+                        }
+                        logTarget?.let { target ->
+                            LogHost(target, onBack = { ImmersiveNav.closeLog() }, onHistory = { range ->
+                                ImmersiveNav.closeLog()
+                                HistoryNav.open(HistoryRequest(range, java.time.LocalDate.now()))
+                                nav.navigate(TopDest.STREAKS.route) {
+                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            })
+                        }
+                    }
                 }
             }
         }
@@ -161,7 +181,7 @@ fun PrayerAppRoot() {
 private fun AppNavHost(nav: androidx.navigation.NavHostController, back: () -> Unit, spec: AdaptiveSpec) {
     val openUpdates by com.kamalahmed.prayerapp.update.UpdateNav.openRequested.collectAsStateWithLifecycle()
     LaunchedEffect(openUpdates) {
-        if (openUpdates) { com.kamalahmed.prayerapp.update.UpdateNav.openRequested.value = false; nav.navigate(SettingsDest.APP.route) }
+        if (openUpdates) { com.kamalahmed.prayerapp.update.UpdateNav.openRequested.value = false; ImmersiveNav.closeLog(); nav.navigate(SettingsDest.APP.route) }
     }
     val openHistory: (HistoryRequest) -> Unit = { request ->
         HistoryNav.open(request)
@@ -177,6 +197,7 @@ private fun AppNavHost(nav: androidx.navigation.NavHostController, back: () -> U
     LaunchedEffect(summaryRequest) {
         summaryRequest?.let { request ->
             com.kamalahmed.prayerapp.summary.SummaryNav.openRequested.value=null
+            ImmersiveNav.closeLog()
             openHistory(HistoryNav.fromSummary(request))
         }
     }
@@ -185,11 +206,27 @@ private fun AppNavHost(nav: androidx.navigation.NavHostController, back: () -> U
             Column(Modifier.fillMaxSize()) {
                 com.kamalahmed.prayerapp.update.TodayUpdateBanner()
                 Box(Modifier.weight(1f)) { PrayersScreen(trackerContent = {
-                    Column { TodayTracker(); com.kamalahmed.prayerapp.ui.history.HistoryLink { openHistory(HistoryNav.today()) } }
+                    Column {
+                        TodayTracker()
+                        com.kamalahmed.prayerapp.ui.history.HistoryLink { openHistory(HistoryNav.today()) }
+                        PrayersLogLinks()
+                    }
                 }) }
             }
         }
         composable(TopDest.STREAKS.route) { StreaksScreen(onOpenSettings={ nav.navigate(it.route) }) }
+        // Logging moved to Prayers; old logging links open the full-screen logging page over Prayers.
+        listOf("qada" to LogTarget.QADA, "nafl" to LogTarget.NAFL, "log/qada" to LogTarget.QADA,
+            "log/nafl" to LogTarget.NAFL, "streaks/qada" to LogTarget.QADA, "streaks/nafl" to LogTarget.NAFL).forEach { (route, target) ->
+            composable(route) { entry ->
+                LaunchedEffect(entry) {
+                    if (!nav.popBackStack(TopDest.PRAYERS.route, inclusive = false)) {
+                        nav.navigate(TopDest.PRAYERS.route) { popUpTo(route) { inclusive = true }; launchSingleTop = true }
+                    }
+                    ImmersiveNav.openLog(target, fromHistory = false)
+                }
+            }
+        }
         composable(Routes.SUMMARIES+"?kind={kind}&date={date}",arguments=listOf(
             androidx.navigation.navArgument("kind") { type=androidx.navigation.NavType.StringType;defaultValue="DAY" },
             androidx.navigation.navArgument("date") { type=androidx.navigation.NavType.StringType;defaultValue="" },
@@ -262,6 +299,7 @@ private fun SettingsDetail(d: SettingsDest, onBack: () -> Unit, open: (SettingsD
             SettingsDest.BACKUP -> com.kamalahmed.prayerapp.backup.BackupScreen(hiltViewModel(), onBack = onBack)
             SettingsDest.WIDGETS -> com.kamalahmed.prayerapp.ui.widgets.WidgetStudioScreen(onBack = onBack)
             SettingsDest.QURAN -> com.kamalahmed.prayerapp.hafezi.QuranSettingsScreen(onBack = onBack)
+            SettingsDest.HISTORY -> HistoryTipsSettings(onBack)
         }
     }
 }

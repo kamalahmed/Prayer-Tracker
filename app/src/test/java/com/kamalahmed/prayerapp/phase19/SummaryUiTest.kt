@@ -39,8 +39,9 @@ abstract class SummaryUiSmoke {
     }
     @Test fun dailyCardsKeepUnitsSeparateAndCounterDetailsAreProgressive() {
         rule.setContent { PrayerTheme { Surface { HistoryContent(ui(HistoryRange.DAY,sunday,sunday.plusDays(1)),null,HistoryActions()) } } }
-        rule.onNodeWithText("Yesterday").assertExists()
-        scroll("reading mark");rule.onNodeWithText("minutes reading").assertExists()
+        rule.onAllNodesWithText("Sun, 8 Nov").onFirst().assertExists()
+        scroll("reading mark");rule.onNodeWithText("Reading time").assertExists()
+        rule.onAllNodesWithText("15 min").onFirst().assertExists()
         scroll("Istighfar");rule.onNodeWithText("Istighfar").assertExists()
         scroll("Counted separately from fard prayers.")
         scroll("Daily summary");rule.onNodeWithContentDescription("Enable daily summary notification").assertIsOff()

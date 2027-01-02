@@ -22,9 +22,9 @@ class SummaryNavigationTest {
     @Test fun repeatedNotificationDeepLinkOverridesAChangedSummaryTab() {
         click("Your history");await("Tap a prayer to mark or change it.")
         val request=SummaryRequest(SummaryKind.DAY,LocalDate.now())
-        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Today")
+        rule.runOnIdle { SummaryNav.openRequested.value=request };await("Tap a prayer to mark or change it.")
         click("Week");await("BY PRAYER")
-        click("Qada")
+        click("Prayers"); click("Log Qada")
         rule.runOnIdle { SummaryNav.openRequested.value=request };await("Tap a prayer to mark or change it.")
     }
     @Test fun weeklyNotificationOpensHistoryOnThatWeek() {

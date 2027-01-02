@@ -39,7 +39,7 @@ abstract class AllScreensSmoke(private val listDetail: Boolean) {
     val compose: AndroidComposeTestRule<*, MainActivity> = createAndroidComposeRule<MainActivity>()
     @get:Rule val chain: RuleChain = RuleChain.outerRule(OnboardedRule()).around(compose)
 
-    private val tabs = listOf("Prayers", "Times", "Streaks", "Qibla", "Settings")
+    private val tabs = listOf("Prayers", "Times", "History", "Qibla", "Settings")
     /** Settings row -> text that only appears once that page has really rendered. */
     private val pages = linkedMapOf(
         "Prayer alerts & adhan" to "Notifications & Adhan", "Adhan sound" to "Adhan sound", "Calculation" to "Calculation",

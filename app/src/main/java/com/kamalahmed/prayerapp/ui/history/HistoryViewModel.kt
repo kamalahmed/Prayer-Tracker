@@ -107,6 +107,7 @@ class HistoryViewModel @Inject constructor(
 
     fun shift(by: Long) {
         val cur = state.value?.report ?: return
+        if (cur.range == HistoryRange.ALL) return
         val next = HistoryRanges.shift(cur.range, cur.span.start, by)
         select(cur.range, if (next.isAfter(cur.today)) null else next)
     }

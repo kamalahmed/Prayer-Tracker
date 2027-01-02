@@ -79,7 +79,7 @@ class Phase21UiTest {
 
     @Test fun qadaTapFeedbackDoneTodayUndoBatchAndEditDay() {
         AppErrors.latest.value = null
-        settle(); click("Streaks"); click("Qada")
+        settle(); click("Prayers"); click("Log Qada")
         awaitText("Make up missed prayers"); click("1 yr"); click("Save")
         awaitText("prayers still to go")
         awaitText("Log today"); awaitText("History")
@@ -107,7 +107,7 @@ class Phase21UiTest {
 
     @Test fun insightsCoachDeepLinksToIqamahAlarmAndHideCoachPersists() {
         AppErrors.latest.value = null
-        settle(); click("Streaks")
+        settle(); click("History")
         awaitText("Bring Fajr back on time")
         scrollTo("Bring Fajr back on time")
         click("Set Fajr alarm")
@@ -115,11 +115,11 @@ class Phase21UiTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }; settle()
         awaitText("More tips")
         click("More tips")
-        scrollTo("Hide coach"); click("Hide coach")
-        awaitText("Show coach")
+        scrollTo("Hide tips"); click("Hide tips")
+        awaitText("Show tips")
         val prefs = ApplicationProvider.getApplicationContext<android.content.Context>().getSharedPreferences("insights", android.content.Context.MODE_PRIVATE)
         assertEquals(true, prefs.getBoolean("coach_hidden", false))
-        click("Show coach"); awaitText("More tips")
+        click("Show tips"); awaitText("More tips")
         assertNull("error: ${AppErrors.latest.value}", AppErrors.latest.value)
     }
 }

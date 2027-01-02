@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -76,22 +78,49 @@ private data class Tip(val title: String, val body: String, val action: String)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
-@Composable internal fun CoachCard(ui: CoachUi, onAction: (CoachAction) -> Unit, onNotHelpful: (List<String>) -> Unit, onHide: (Boolean) -> Unit) {
-    if (ui.hidden) {
-        TextButton(onClick = { onHide(false) }) { Text(stringResource(R.string.coach_show), color = TextSecondary) }
-        return
-    }
+@Composable internal fun CoachCard(
+    ui: CoachUi,
+    onAction: (CoachAction) -> Unit,
+    onNotHelpful: (List<String>) -> Unit,
+    onHide: (Boolean) -> Unit,
+    onOpenSettings: (com.kamalahmed.prayerapp.ui.settings.SettingsDest) -> Unit = {},
+) {
+    if (ui.hidden) return
     val coach = ui.report?.coach ?: return
     var open by rememberSaveable { mutableStateOf(false) }
     val tips = coach.suggestions
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AccentGreen.copy(alpha = 0.08f))
-        .border(1.dp, AccentGreen.copy(alpha = 0.25f), RoundedCornerShape(20.dp)).padding(14.dp)) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(AccentGreenDim), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.AutoAwesome, null, tint = AccentGreen, modifier = Modifier.size(18.dp))
+    val wide = com.kamalahmed.prayerapp.ui.adaptive.LocalAdaptive.current.contentWidthDp >= 600f
+    val controls: @Composable () -> Unit = {
+            Column(horizontalAlignment = Alignment.End) {
+            var menu by rememberSaveable { mutableStateOf(false) }
+            Row {
+                Box {
+                    IconButton(onClick = { menu = true }) {
+                        Icon(Icons.Filled.MoreVert, stringResource(R.string.tips_options))
+                    }
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tips_hide)) }, onClick = { menu = false; onHide(true) })
+                        if (tips.isNotEmpty()) DropdownMenuItem(text = { Text(stringResource(R.string.coach_not_helpful)) }, onClick = { menu = false; onNotHelpful(tips.map { it.id }) })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.tips_settings)) }, onClick = { menu = false; onOpenSettings(com.kamalahmed.prayerapp.ui.settings.SettingsDest.HISTORY) })
+                    }
+                }
+                IconButton(onClick = { onHide(true) }) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.tips_hide))
+                }
+            }
+            }
+    }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(AccentGreen.copy(alpha = 0.08f))
+        .border(1.dp, AccentGreen.copy(alpha = 0.25f), RoundedCornerShape(20.dp)).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Box(Modifier.size(32.dp).clip(CircleShape).background(AccentGreenDim), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.AutoAwesome, null, tint = AccentGreen, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(praise(coach), Modifier.weight(1f).align(Alignment.CenterVertically), style = MaterialTheme.typography.bodyMedium)
+            if (wide) controls()
         }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(praise(coach), style = MaterialTheme.typography.bodyMedium)
             val first = tips.firstOrNull()
             if (first != null) {
                 val t = tip(first)
@@ -109,6 +138,7 @@ private data class Tip(val title: String, val body: String, val action: String)
                 OutlinedButton(onClick = { open = !open }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)) {
                     Text(stringResource(if (open) R.string.coach_less else R.string.coach_more))
                 }
+                if (!wide) controls()
             }
             if (open) {
                 tips.drop(1).forEach { s ->
@@ -123,9 +153,8 @@ private data class Tip(val title: String, val body: String, val action: String)
                 Note(stringResource(R.string.coach_private))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (tips.isNotEmpty()) TextButton(onClick = { onNotHelpful(tips.map { it.id }); open = false }) { Text(stringResource(R.string.coach_not_helpful)) }
-                    TextButton(onClick = { onHide(true); open = false }) { Text(stringResource(R.string.coach_hide)) }
+                    TextButton(onClick = { onHide(true); open = false }) { Text(stringResource(R.string.tips_hide)) }
                 }
             }
-        }
     }
 }

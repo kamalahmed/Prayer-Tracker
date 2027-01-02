@@ -62,11 +62,12 @@ class SummaryNotifier @Inject constructor(@ApplicationContext private val ctx: C
             val base=L.s(if(request.kind==SummaryKind.DAY) R.string.summary_your_day else R.string.summary_your_week)
             val title=if(end>=today) L.s(R.string.summary_so_far,base) else base
             val body=L.s(R.string.summary_body,L.arg(r.fard.prayed),L.arg(r.sunnah),L.arg(r.otherPrayers),L.arg(r.otherWorship),L.arg(r.dhikr),L.arg(r.quranPages),L.arg(r.quranDays),L.arg(r.qada))
+            val expanded=if(r.quranMinutes>0) body+"\n"+L.s(R.string.summary_quran_duration,com.kamalahmed.prayerapp.core.i18n.DurationFormat.format(r.quranMinutes)) else body
             val intent=Intent(ctx,MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
                 .putExtra(SummaryNav.KIND,request.kind.name).putExtra(SummaryNav.DATE,request.anchor.toString())
             val pending=PendingIntent.getActivity(ctx,NOTIFICATION_BASE+request.kind.ordinal,intent,PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
             val notification=NotificationCompat.Builder(ctx,CHANNEL).setSmallIcon(R.drawable.ic_stat_prayer).setContentTitle(title).setContentText(body)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(pending).addAction(0,L.s(R.string.summary_view),pending)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(expanded)).setContentIntent(pending).addAction(0,L.s(R.string.summary_view),pending)
                 .setAutoCancel(true).setOnlyAlertOnce(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).build()
             // Do not consume a key when permission/channel/delivery fails. Stable IDs make a rare retry non-spammy.
             nm.notify(NOTIFICATION_BASE+request.kind.ordinal,notification)
