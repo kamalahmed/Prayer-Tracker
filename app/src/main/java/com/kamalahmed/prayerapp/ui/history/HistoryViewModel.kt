@@ -51,7 +51,7 @@ class HistoryViewModel @Inject constructor(
     private val settings: SettingsRepository,
     private val tracker: TrackerRepository,
     private val prefs: InsightsPrefs,
-    nafl: NaflRepository,
+    private val nafl: NaflRepository,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
     /** "RANGE|date" in one value so a change is applied in a single step. */
@@ -119,6 +119,24 @@ class HistoryViewModel @Inject constructor(
         if (!date.isAfter(today)) tracker.set(date, p, status)
     }
 
+    /**
+     * Marks a Sunnah or Nafl checkbox item done or not done on [date], through the same save path as the Prayers logger.
+     * Quran pages and minutes are kept. Returns the previous row so the change can be undone, or null on failure.
+     */
+    suspend fun toggleItem(date: LocalDate, item: com.kamalahmed.prayerapp.nafl.NaflItem): DayItemChange? = try {
+        if (date.isAfter(LocalDate.now()) || item.isCounter) null
+        else {
+            val old = nafl.logOn(date, item.id)
+            val done = (old?.count ?: 0) > 0
+            nafl.saveLog(date, item.id, if (done) 0 else 1, old?.pages ?: 0, old?.minutes ?: 0)
+            DayItemChange(date, item, old, !done)
+        }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) { CrashLog.nonFatal("History", "Day item toggle", e); null }
+
+    /** Restores the row exactly as it was before [change], including Quran pages, minutes and their sources. */
+    suspend fun undoItem(change: DayItemChange): Boolean = try { nafl.restoreLog(change.date, change.item.id, change.before); true }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { CrashLog.nonFatal("History", "Day item undo", e); false }
+
     fun cycle(date: LocalDate, p: Prayer) = viewModelScope.launch(safeHandler("History")) { tracker.cycle(date, p) }
 
     suspend fun itemStreak(id: String, today: LocalDate): Int? = try { repo.itemStreak(id, today) }
@@ -136,3 +154,6 @@ class HistoryViewModel @Inject constructor(
 
     private companion object { const val KEY = "historySelection" }
 }
+
+/** A Day-view mark that can be undone. [before] is the stored row before the change, or null if there was none. */
+data class DayItemChange(val date: LocalDate, val item: com.kamalahmed.prayerapp.nafl.NaflItem, val before: com.kamalahmed.prayerapp.nafl.NaflLog?, val done: Boolean)

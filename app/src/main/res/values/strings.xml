@@ -731,7 +731,6 @@
     <string name="tasbih_activity_remove_taps_from_this_session">Remove %1$s taps from this session? Daily history is otherwise kept.</string>
     <string name="tasbih_activity_session_reset_removes_only_this">Session: %1$s · Reset removes only this session\'s net taps, not widget taps or earlier counts. A new session starts after closing this screen or restarting the process.</string>
     <string name="tasbih_activity_reset_session">Reset session</string>
-    <string name="tasbih_activity_undo_1">Undo / −1</string>
     <string name="tasbih_activity_no_daily_target_every_tap">No daily target · every tap is saved.</string>
     <string name="tasbih_activity_each_lap_your_daily_total">Each lap = %1$s. Your daily total keeps growing after the target.</string>
     <string name="tasbih_activity_tap_1">TAP +1</string>
@@ -1330,4 +1329,32 @@
     <string name="all_time_show_months">Show monthly history</string>
     <string name="all_time_show_years">Show yearly history</string>
     <string name="all_time_hide_list">Hide history</string>
+    <string name="tasbih_undo_amount">Undo / −%1$s</string>
+    <string name="tasbih_custom_amount">+ Custom amount</string>
+    <string name="tasbih_quick_edit">Customize quick-add buttons</string>
+    <string name="tasbih_quick_edit_short">Edit</string>
+    <string name="tasbih_custom_title">Add custom amount</string>
+    <string name="tasbih_custom_sub">%1$s · Enter the number you counted, for example on your fingers.</string>
+    <string name="tasbih_custom_field">Amount to add</string>
+    <string name="tasbih_custom_hint">Whole number from 1 to 10,000. Added to today’s total.</string>
+    <string name="tasbih_custom_invalid">Enter a whole number from 1 to 10,000.</string>
+    <string name="tasbih_custom_presets">Quick choices</string>
+    <string name="tasbih_custom_today">Today’s total</string>
+    <string name="tasbih_custom_preview">%1$s → %2$s</string>
+    <string name="tasbih_custom_no_cycle">No cycle completed yet</string>
+    <string name="tasbih_custom_cycle_one">Completes 1 cycle · ×%1$s</string>
+    <string name="tasbih_custom_cycles">Completes %1$s cycles · ×%2$s</string>
+    <string name="tasbih_custom_add_n">Add %1$s</string>
+    <string name="tasbih_custom_add">Add</string>
+    <string name="tasbih_quick_title">Quick-add buttons</string>
+    <string name="tasbih_quick_sub">Choose up to 3 amounts to show below the counter. These apply to all counters.</string>
+    <string name="tasbih_quick_hint">Leave a field empty to hide that button. Keep at least one amount, from 1 to 10,000, without repeats.</string>
+    <string name="tasbih_quick_restore">Restore +33</string>
+    <string name="tasbih_quick_save">Save</string>
+    <string name="tasbih_quick_save_failed">Could not save the quick-add buttons. Please try again.</string>
+    <string name="history_day_marked">%1$s marked done</string>
+    <string name="history_day_unmarked">%1$s marked not done</string>
+    <string name="history_day_undo">Undo</string>
+    <string name="history_day_details">%1$s details</string>
+    <string name="history_day_toggle_hint">Tap a row to mark it done or not done for this day.</string>
 </resources>

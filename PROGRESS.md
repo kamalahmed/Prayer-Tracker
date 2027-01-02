@@ -211,3 +211,8 @@ Current next step: test the signed beta.21 History redesign on a phone and an un
 - **Logging:** Qada and Nafl are opened from Prayers or the History log button. Detail and logging pages are full screen.
 - **Tips and durations:** tips can be hidden and restored from Settings or History; reading durations use one shared hours-and-minutes formatter in English and Bangla.
 - **Results:** 429 tests, 0 failures; lint 0 errors, 153 warnings; debug and instrumentation APKs assembled. Review in `docs/REVIEW_beta21.md`. Renders in `widget-renders/beta21/`. No push or publication.
+
+## Phase 30: Tasbih bulk add + History Day Sunnah logging (v0.1.0-beta.22, versionCode 23), tag `phase-30-tasbih-bulk-add`
+- **Tasbih:** +33, + Custom amount and Edit under the counter. Custom dialog accepts Latin or Bangla digits from 1 to 10,000, with presets 10/33/34/100 and a preview. Undo reverses a whole bulk add ("Undo / −33"). Up to 3 quick-add buttons shared by all counters, stored in settings and included in backups.
+- **History Day:** Sunnah and Nafl rows mark done / not done in place for that day, with haptic and an undo snackbar; a chevron opens details. Detail pages opened from History keep the selected period and date instead of switching Day to Week. Day dhikr rows open the counter.
+- **Results:** 445 tests, 0 failures; lint 0 errors, 153 warnings; debug and instrumentation APKs assembled; signed release built. Review in `docs/REVIEW_beta22.md`. Renders in `widget-renders/beta22/`. No push or publication.

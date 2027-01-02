@@ -26,7 +26,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+internal val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 @Singleton
 class SettingsRepository @Inject constructor(@ApplicationContext private val context: Context) {
@@ -92,7 +92,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     }
 
     /** A read error (corrupt file, disk I/O) falls back to defaults instead of crashing every collector. */
-    val settings: Flow<AppSettings> = context.settingsStore.data
+    val settings: Flow<AppSettings> = context.settingsDataStore.data
         .catch { e ->
             if (e is java.io.IOException) {
                 com.kamalahmed.prayerapp.core.safety.CrashLog.nonFatal("SettingsRepository", "Settings read failed, using defaults", e)
@@ -104,13 +104,13 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun current(): AppSettings = settings.first()
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        context.settingsStore.edit { prefs ->
+        context.settingsDataStore.edit { prefs ->
             val updated = transform(prefs.toSettings())
             prefs.write(updated)
         }
     }
 
-    suspend fun backupExport() = com.kamalahmed.prayerapp.backup.PreferenceJson.encode(context.settingsStore.data.first().toMutablePreferences().apply {
+    suspend fun backupExport() = com.kamalahmed.prayerapp.backup.PreferenceJson.encode(context.settingsDataStore.data.first().toMutablePreferences().apply {
         if (this[K.language] == null) this[K.language] = com.kamalahmed.prayerapp.core.i18n.LanguageManager.stored(context).key
     })
 
@@ -120,6 +120,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         expected["sound_uri"] = ""
         Prayer.obligatory.forEach { expected["iq_fixed_${it.name}"] = 0; expected["start_fixed_${it.name}"] = 0 }
         expected["iqamah_sound_uri"] = ""
+        expected[com.kamalahmed.prayerapp.nafl.TasbihQuickAddStore.KEY] = ""
         source.asMap().forEach { (key,value) -> require(expected[key.name]?.javaClass == value.javaClass) { L.s(R.string.settings_invalid_settings_type, key.name.toString()) } }
         listOf("summary_daily_time","summary_weekly_time").forEach { key -> source.asMap().entries.firstOrNull { it.key.name==key }?.let { require(it.value is Int && it.value as Int in 0..1439) { L.s(R.string.settings_invalid_summary_time) } } }
         val s = source.toSettings()
@@ -132,6 +133,9 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
         Prayer.entries.forEach { p -> (raw["adj_${p.name}"] as? Int)?.let { require(it in com.kamalahmed.prayerapp.core.prayer.StartTimeLimits.offsetRange) { L.s(R.string.settings_invalid_start_adjustment) } } }
         Prayer.obligatory.forEach { p -> (raw["start_fixed_${p.name}"] as? Int)?.let { require(it in 0..1439) { L.s(R.string.settings_invalid_fixed_start_time) } } }
         require(s.iqamaMinutes.values.all { it in 0..180 })
+        (raw[com.kamalahmed.prayerapp.nafl.TasbihQuickAddStore.KEY] as? String)?.let { v ->
+            require(v.length <= 40 && v.split(',').all { it.trim().toIntOrNull() in 1..10_000 }) { L.s(R.string.settings_invalid_settings_type, com.kamalahmed.prayerapp.nafl.TasbihQuickAddStore.KEY) }
+        }
         (raw["language"] as? String)?.let { require(com.kamalahmed.prayerapp.core.i18n.AppLanguage.isValid(it)) { L.s(R.string.settings_invalid_language) } }
         (raw["iqamah_volume"] as? Int)?.let { require(it in 0..100) { L.s(R.string.settings_invalid_iqamah_volume) } }
         (raw["iqamah_max_play"] as? Int)?.let { require(it in 5..1800) { L.s(R.string.settings_invalid_iqamah_play_limit) } }
@@ -142,7 +146,7 @@ class SettingsRepository @Inject constructor(@ApplicationContext private val con
     suspend fun backupRestore(obj: org.json.JSONObject, merge: Boolean) {
         validateBackup(obj)
         val source = com.kamalahmed.prayerapp.backup.PreferenceJson.decode(obj)
-        context.settingsStore.edit {
+        context.settingsDataStore.edit {
             val before = it[K.language]
             com.kamalahmed.prayerapp.backup.PreferenceJson.apply(it, source, merge)
             // Backups from before beta.15 carry no language: keep the one in use.

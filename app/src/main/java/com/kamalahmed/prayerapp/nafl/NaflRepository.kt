@@ -18,6 +18,12 @@ class NaflRepository @Inject constructor(private val dao: NaflDao) {
     fun logsIn(from: LocalDate, to: LocalDate) = dao.observeLogsIn(from.toString(), to.toString())
     fun firstDay(today: LocalDate) = dao.observeFirstDay(today.toString())
     private val mutex = Mutex()
+    suspend fun logOn(date: LocalDate, id: String) = dao.log(date.toString(), id)
+    /** Puts back a previously read row, or removes the row if there was none. Used by undo. */
+    suspend fun restoreLog(date: LocalDate, id: String, before: NaflLog?) = mutex.withLock {
+        require(!date.isAfter(LocalDate.now())) { L.s(R.string.nafl_future_days_cannot_be_logged) }
+        if (before == null) dao.deleteLog(date.toString(), id) else dao.saveLog(before)
+    }
     suspend fun ensureDefaults() = dao.insertDefaults(NaflDefaults.items)
     suspend fun saveLog(date: LocalDate, id: String, count: Int, pages: Int = 0, minutes: Int = 0) = mutex.withLock {
         require(!date.isAfter(LocalDate.now())) { L.s(R.string.nafl_future_days_cannot_be_logged) }

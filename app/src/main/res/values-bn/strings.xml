@@ -722,7 +722,6 @@
     <string name="tasbih_activity_remove_taps_from_this_session">এই সেশনের %1$sটি ট্যাপ মুছবেন? বাকি দৈনিক ইতিহাস থেকে যাবে।</string>
     <string name="tasbih_activity_session_reset_removes_only_this">সেশন: %1$s · রিসেট শুধু এই সেশনের ট্যাপ মোছে, উইজেটের ট্যাপ বা আগের গণনা নয়। এই স্ক্রিন বন্ধ করলে বা অ্যাপ আবার চালু হলে নতুন সেশন শুরু হয়।</string>
     <string name="tasbih_activity_reset_session">সেশন রিসেট</string>
-    <string name="tasbih_activity_undo_1">ফিরিয়ে নিন / −১</string>
     <string name="tasbih_activity_no_daily_target_every_tap">দৈনিক লক্ষ্য নেই · প্রতিটি ট্যাপ সংরক্ষিত হয়।</string>
     <string name="tasbih_activity_each_lap_your_daily_total">প্রতি চক্র = %1$s। লক্ষ্য পূরণের পরও দিনের মোট বাড়তে থাকে।</string>
     <string name="tasbih_activity_tap_1">ট্যাপ +১</string>
@@ -1320,4 +1319,32 @@
     <string name="all_time_show_months">মাসিক ইতিহাস দেখুন</string>
     <string name="all_time_show_years">বাৎসরিক ইতিহাস দেখুন</string>
     <string name="all_time_hide_list">ইতিহাস লুকান</string>
+    <string name="tasbih_undo_amount">ফিরিয়ে নিন / −%1$s</string>
+    <string name="tasbih_custom_amount">+ অন্য সংখ্যা যোগ করুন</string>
+    <string name="tasbih_quick_edit">দ্রুত যোগের বাটন বদলান</string>
+    <string name="tasbih_quick_edit_short">বদলান</string>
+    <string name="tasbih_custom_title">অন্য সংখ্যা যোগ করুন</string>
+    <string name="tasbih_custom_sub">%1$s · আঙুলে বা অন্যভাবে যতবার গুনেছেন, সেই সংখ্যা লিখুন।</string>
+    <string name="tasbih_custom_field">যতবার যোগ করবেন</string>
+    <string name="tasbih_custom_hint">১ থেকে ১০,০০০ পর্যন্ত পূর্ণসংখ্যা লিখুন। আজকের মোটের সঙ্গে যোগ হবে।</string>
+    <string name="tasbih_custom_invalid">১ থেকে ১০,০০০ পর্যন্ত পূর্ণসংখ্যা লিখুন।</string>
+    <string name="tasbih_custom_presets">দ্রুত বাছুন</string>
+    <string name="tasbih_custom_today">আজকের মোট</string>
+    <string name="tasbih_custom_preview">%1$s → %2$s</string>
+    <string name="tasbih_custom_no_cycle">এখনও কোনো চক্র সম্পন্ন হয়নি</string>
+    <string name="tasbih_custom_cycle_one">১টি চক্র সম্পন্ন হবে · ×%1$s</string>
+    <string name="tasbih_custom_cycles">%1$sটি চক্র সম্পন্ন হবে · ×%2$s</string>
+    <string name="tasbih_custom_add_n">%1$s যোগ করুন</string>
+    <string name="tasbih_custom_add">যোগ করুন</string>
+    <string name="tasbih_quick_title">দ্রুত যোগের বাটন</string>
+    <string name="tasbih_quick_sub">কাউন্টারের নিচে দেখানোর জন্য সর্বোচ্চ ৩টি সংখ্যা বাছুন। এগুলো সব কাউন্টারে প্রযোজ্য হবে।</string>
+    <string name="tasbih_quick_hint">কোনো বাটন লুকাতে ঘরটি খালি রাখুন। ১ থেকে ১০,০০০-এর মধ্যে অন্তত একটি সংখ্যা রাখুন, একই সংখ্যা দুবার নয়।</string>
+    <string name="tasbih_quick_restore">+৩৩ ফিরিয়ে আনুন</string>
+    <string name="tasbih_quick_save">সংরক্ষণ করুন</string>
+    <string name="tasbih_quick_save_failed">দ্রুত যোগের বাটন সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="history_day_marked">%1$s সম্পন্ন হিসেবে চিহ্নিত</string>
+    <string name="history_day_unmarked">%1$s সম্পন্ন নয় হিসেবে চিহ্নিত</string>
+    <string name="history_day_undo">ফিরিয়ে আনুন</string>
+    <string name="history_day_details">%1$s-এর বিস্তারিত</string>
+    <string name="history_day_toggle_hint">এই দিনের জন্য সম্পন্ন বা অসম্পন্ন চিহ্নিত করতে সারিতে ট্যাপ করুন।</string>
 </resources>

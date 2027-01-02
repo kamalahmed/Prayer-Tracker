@@ -14,6 +14,12 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -56,9 +62,9 @@ class TasbihActivity : LocalizedActivity() {
                     }
                 }
                 Surface(Modifier.fillMaxSize()) {
-                    TasbihContent(ui,vm::select,{ vm.change(1) },{ vm.change(-1) },{ vm.change(0,true) },
+                    TasbihContent(ui,vm::select,{ vm.change(1) },{ vm.undo() },{ vm.change(0,true) },
                         haptics,{ haptics = it; guard("Tasbih","save haptics") { prefs.edit().putBoolean("haptics",it).apply() } },
-                        volume,{ volume = it; useVolume = it; guard("Tasbih","save volume keys") { prefs.edit().putBoolean("volume",it).apply() } },{ finish() },error)
+                        volume,{ volume = it; useVolume = it; guard("Tasbih","save volume keys") { prefs.edit().putBoolean("volume",it).apply() } },{ finish() },error,vm::add,vm::saveQuickAdds)
                 }
             }
         }
@@ -76,7 +82,8 @@ class TasbihActivity : LocalizedActivity() {
 
 @Composable
 fun TasbihContent(ui: TasbihUi?,select: (String)->Unit,plus: ()->Unit,minus: ()->Unit,reset: ()->Unit,
-    haptics: Boolean,onHaptics: (Boolean)->Unit,volume: Boolean,onVolume: (Boolean)->Unit,back: ()->Unit,error: String? = null) {
+    haptics: Boolean,onHaptics: (Boolean)->Unit,volume: Boolean,onVolume: (Boolean)->Unit,back: ()->Unit,error: String? = null,
+    add: (Int)->Unit = {},saveQuick: (List<Int>)->Unit = {}) {
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp),verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(),verticalAlignment = Alignment.CenterVertically) {
@@ -106,8 +113,13 @@ fun TasbihContent(ui: TasbihUi?,select: (String)->Unit,plus: ()->Unit,minus: ()-
             }
         }
         Text(if(progress.hasTarget) L.s(R.string.tasbih_activity_each_lap_your_daily_total, L.arg(progress.target)) else L.s(R.string.tasbih_activity_no_daily_target_every_tap),style=MaterialTheme.typography.bodySmall)
+        var customOpen by rememberSaveable { mutableStateOf(false) }
+        var quickOpen by rememberSaveable { mutableStateOf(false) }
+        TasbihBulkRow(ui.quickAdds, { add(it) }, { customOpen = true }, { quickOpen = true })
+        if (customOpen) TasbihCustomDialog(ui, onAdd = { customOpen = false; add(it) }, onDismiss = { customOpen = false })
+        if (quickOpen) TasbihQuickDialog(ui.quickAdds, onSave = { quickOpen = false; saveQuick(it) }, onDismiss = { quickOpen = false })
         Row(Modifier.fillMaxWidth(),horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = minus,modifier = Modifier.weight(1f),enabled = ui.count > 0) { Text(L.s(R.string.tasbih_activity_undo_1)) }
+            OutlinedButton(onClick = minus,modifier = Modifier.weight(1f),enabled = ui.count > 0) { Text(L.s(R.string.tasbih_undo_amount, L.n(ui.undoAmount))) }
             OutlinedButton(onClick = { confirmReset = true },modifier = Modifier.weight(1f),enabled = ui.session > 0) { Text(L.s(R.string.tasbih_activity_reset_session)) }
         }
         Text(L.s(R.string.tasbih_activity_session_reset_removes_only_this, L.arg(ui.session)),style = MaterialTheme.typography.bodySmall)
@@ -123,4 +135,129 @@ fun TasbihContent(ui: TasbihUi?,select: (String)->Unit,plus: ()->Unit,minus: ()-
         Row(verticalAlignment = Alignment.CenterVertically) { Switch(checked = volume,onCheckedChange = onVolume); Text(L.s(R.string.tasbih_activity_count_with_volume_keys)) }
         Text(L.s(R.string.tasbih_activity_both_volume_keys_add_one),style = MaterialTheme.typography.bodySmall)
     }
+}
+
+private val BulkGreen = Color(0xFF5BC16B)
+private val BulkOnGreen = Color(0xFF04160A)
+
+@Composable
+private fun TasbihBulkRow(quick: List<Int>, onQuick: (Int) -> Unit, onCustom: () -> Unit, onEdit: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        quick.forEachIndexed { index, value ->
+            val primary = index == 0
+            Button(
+                onClick = { onQuick(value) },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = if (primary) ButtonDefaults.buttonColors(containerColor = BulkGreen, contentColor = BulkOnGreen)
+                    else ButtonDefaults.buttonColors(containerColor = Color(0xFF142818), contentColor = Color(0xFF72D47F)),
+                border = if (primary) null else BorderStroke(1.dp, Color(0xFF2E5E36)),
+            ) { Text("+" + L.n(value), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+        }
+        OutlinedButton(
+            onClick = onCustom,
+            modifier = Modifier.weight(if (quick.size > 1) 1.2f else 1f).heightIn(min = 48.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFF142818), contentColor = Color(0xFF72D47F)),
+            border = BorderStroke(1.dp, Color(0xFF2E5E36)),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) { Text(L.s(R.string.tasbih_custom_amount), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2) }
+        OutlinedButton(
+            onClick = onEdit,
+            modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = L.s(R.string.tasbih_quick_edit) },
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, Color(0xFF3A3A3C)),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+        ) {
+            Icon(Icons.Outlined.Edit, null, tint = Color(0xFFC7C7CC), modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(L.s(R.string.tasbih_quick_edit_short), color = Color(0xFFC7C7CC), fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun TasbihCustomDialog(ui: TasbihUi, onAdd: (Int) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val amount = com.kamalahmed.prayerapp.nafl.TasbihBulk.parseAmount(text)
+    val valid = amount != null && ui.count.toLong() + amount <= 1_000_000L
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L.s(R.string.tasbih_custom_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(L.s(R.string.tasbih_custom_sub, L.arg(ui.item?.displayName ?: "")), style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { v -> if (v.length <= 8) text = v },
+                    label = { Text(L.s(R.string.tasbih_custom_field)) },
+                    singleLine = true,
+                    isError = text.isNotBlank() && !valid,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    if (text.isNotBlank() && !valid) L.s(R.string.tasbih_custom_invalid) else L.s(R.string.tasbih_custom_hint),
+                    color = if (text.isNotBlank() && !valid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Text(L.s(R.string.tasbih_custom_presets), style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.kamalahmed.prayerapp.nafl.TasbihBulk.PRESETS.forEach { p ->
+                        OutlinedButton(onClick = { text = p.toString() }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp),
+                            border = BorderStroke(1.dp, if (amount == p) BulkGreen else Color(0xFF444444))) { Text("+" + L.n(p)) }
+                    }
+                }
+                val target = ui.item?.dailyTarget ?: 0
+                Row(Modifier.fillMaxWidth().background(Color(0xFF111111), RoundedCornerShape(14.dp)).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(L.s(R.string.tasbih_custom_today), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(if (valid) L.s(R.string.tasbih_custom_preview, L.n(ui.count), L.n(ui.count + amount!!)) else L.s(R.string.tasbih_custom_preview, L.n(ui.count), "—"), fontWeight = FontWeight.SemiBold, fontSize = 20.sp)
+                    }
+                    if (valid && target > 0) {
+                        val before = ui.count / target; val after = (ui.count + amount!!) / target
+                        Text(when {
+                            after == before -> if (after == 0) L.s(R.string.tasbih_custom_no_cycle) else L.s(R.string.tasbih_activity_complete, L.arg(after))
+                            after - before == 1 -> L.s(R.string.tasbih_custom_cycle_one, L.arg(after))
+                            else -> L.s(R.string.tasbih_custom_cycles, L.arg(after - before), L.arg(after))
+                        }, color = Color(0xFFE0B66E), style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        },
+        confirmButton = { Button(onClick = { if (valid) onAdd(amount!!) }, enabled = valid) { Text(if (valid) L.s(R.string.tasbih_custom_add_n, L.n(amount!!)) else L.s(R.string.tasbih_custom_add)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(L.s(R.string.backup_cancel)) } },
+    )
+}
+
+@Composable
+private fun TasbihQuickDialog(current: List<Int>, onSave: (List<Int>) -> Unit, onDismiss: () -> Unit) {
+    var fields by rememberSaveable { mutableStateOf(List(3) { i -> current.getOrNull(i)?.toString() ?: "" }) }
+    val parsed = fields.map { if (it.isBlank()) null else com.kamalahmed.prayerapp.nafl.TasbihBulk.parseAmount(it) }
+    val filled = fields.indices.filter { fields[it].isNotBlank() }
+    val values = filled.mapNotNull { parsed[it] }
+    val valid = filled.isNotEmpty() && filled.all { parsed[it] != null } && values.distinct().size == values.size
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(L.s(R.string.tasbih_quick_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(L.s(R.string.tasbih_quick_sub), style = MaterialTheme.typography.bodySmall)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    fields.forEachIndexed { i, v ->
+                        OutlinedTextField(value = v, onValueChange = { nv -> if (nv.length <= 8) fields = fields.toMutableList().also { it[i] = nv } },
+                            singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f))
+                    }
+                }
+                Text(L.s(R.string.tasbih_quick_hint), color = if (filled.isNotEmpty() && !valid) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { Button(onClick = { if (valid) onSave(values) }, enabled = valid) { Text(L.s(R.string.tasbih_quick_save)) } },
+        dismissButton = {
+            Row {
+                TextButton(onClick = { fields = listOf("33", "", "") }) { Text(L.s(R.string.tasbih_quick_restore)) }
+                TextButton(onClick = onDismiss) { Text(L.s(R.string.backup_cancel)) }
+            }
+        },
+    )
 }

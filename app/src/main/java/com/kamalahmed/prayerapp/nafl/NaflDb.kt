@@ -50,6 +50,7 @@ interface NaflDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertDefaults(items: List<NaflItem>)
     @Upsert suspend fun saveItem(item: NaflItem)
     @Upsert suspend fun saveLog(log: NaflLog)
+    @Query("DELETE FROM nafl_log WHERE date = :date AND itemId = :id") suspend fun deleteLog(date: String, id: String)
     @Query("SELECT * FROM nafl_item WHERE id = :id") suspend fun item(id: String): NaflItem?
     @Query("SELECT * FROM nafl_log WHERE date = :date AND itemId = :id") suspend fun log(date: String, id: String): NaflLog?
     @Query("SELECT * FROM nafl_log WHERE itemId = 'quran' AND date >= :from AND date <= :to ORDER BY date") suspend fun quranLogs(from: String, to: String): List<NaflLog>

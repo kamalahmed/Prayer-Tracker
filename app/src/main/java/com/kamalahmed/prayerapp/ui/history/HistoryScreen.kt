@@ -90,6 +90,8 @@ class HistoryActions(
     val notify: (SummaryKind, Boolean) -> Unit = { _, _ -> },
     val time: (SummaryKind, Int) -> Unit = { _, _ -> },
     val itemStreak: suspend (String, LocalDate) -> Int? = { _, _ -> null },
+    val toggleItem: suspend (LocalDate, NaflItem) -> DayItemChange? = { _, _ -> null },
+    val undoItem: suspend (DayItemChange) -> Boolean = { false },
 )
 
 @Composable
@@ -113,6 +115,7 @@ fun HistoryScreen(vm: HistoryViewModel, resetKey: Long = 0, onOpenSettings: (com
         notHelpful = vm::notHelpful, hideCoach = vm::hideCoach,
         notify = { k, on -> vm.notify(k, on) }, time = { k, m -> vm.time(k, m) },
         itemStreak = vm::itemStreak,
+        toggleItem = vm::toggleItem, undoItem = vm::undoItem,
     )
     key(resetKey) { HistoryContent(ui, coach, actions, onOpenSettings) }
 }
@@ -123,10 +126,8 @@ fun HistoryContent(ui: HistoryUi, coach: CoachUi?, a: HistoryActions, onOpenSett
     var drill by rememberSaveable { mutableStateOf<String?>(null) }
     var edit by rememberSaveable { mutableStateOf<String?>(null) }
     val onEdit: (LocalDate) -> Unit = { edit = it.toString() }
-    val open: (String) -> Unit = { key ->
-        if (r.range == HistoryRange.DAY) a.range(HistoryRange.WEEK)
-        drill = key
-    }
+    // Detail pages inherit the selected period and date, including Day.
+    val open: (String) -> Unit = { key -> drill = key }
     edit?.let { e ->
         val d = runCatching { LocalDate.parse(e) }.getOrNull()
         if (d == null || d !in r.span) LaunchedEffect(e) { edit = null }
@@ -147,13 +148,15 @@ fun HistoryContent(ui: HistoryUi, coach: CoachUi?, a: HistoryActions, onOpenSett
     val health = coach?.report?.scorecards?.associate { it.id to it.health }.orEmpty()
     val attention = stringResource(R.string.health_attention)
     fun hint(id: String, fallback: String = "") = if (health[id] == Health.ATTENTION && r.today in r.span) attention else fallback
+    val dayLog = rememberDayLog(r, a)
     val sections = listOf<@Composable () -> Unit>(
         { Section(1, stringResource(R.string.sec_fard), hint("fard"), spanTitle(r)) { FardCard(r, a, open, onEdit) } },
-        { Section(2, stringResource(R.string.sec_sunnah), hint("sunnah"), spanTitle(r)) { SunnahCard(r, a, open) } },
-        { Section(3, stringResource(R.string.sec_dhikr), hint("dhikr"), spanTitle(r)) { DhikrCard(r, a, open) } },
+        { Section(2, stringResource(R.string.sec_sunnah), hint("sunnah"), spanTitle(r)) { SunnahCard(r, a, open, dayLog) } },
+        { Section(3, stringResource(R.string.sec_dhikr), hint("dhikr"), spanTitle(r)) { DhikrCard(r, a, open, dayLog) } },
         { Section(4, stringResource(R.string.sec_quran), hint("quran"), spanTitle(r)) { QuranCard(r, a, open) } },
         { Section(5, stringResource(R.string.sec_qada), hint("qada"), spanTitle(r)) { QadaCard(r, a, open) } },
     )
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
         HistoryHeader(a)
         RangeBar(r, HistoryRange.entries, a)
@@ -181,7 +184,10 @@ fun HistoryContent(ui: HistoryUi, coach: CoachUi?, a: HistoryActions, onOpenSett
         }
         Spacer(Modifier.height(16.dp))
     }
+    DayLogSnackbar(dayLog, Modifier.align(Alignment.BottomCenter))
+    }
 }
+
 
 @Composable private fun Section(n: Int, title: String, hint: String, period: String, content: @Composable () -> Unit) {
     val header: @Composable () -> Unit = {
@@ -415,7 +421,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
 
 @Composable internal fun itemName(i: NaflItem) = if (i.enabled) i.displayName else stringResource(R.string.hidden_item, i.displayName)
 
-@Composable private fun SunnahCard(r: HistoryReport, a: HistoryActions, open: (String) -> Unit) = HCard {
+@Composable private fun SunnahCard(r: HistoryReport, a: HistoryActions, open: (String) -> Unit, dayLog: DayLog) = HCard {
     val t = r.totals; val p = r.previous
     val possible = r.sunnahPossible.coerceAtLeast(1)
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -431,7 +437,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
     Sub(stringResource(R.string.sub_sunnah))
     r.sunnahItems.forEach { i ->
         val x = t.item(i.id); val y = p.item(i.id)
-        if (r.range == HistoryRange.DAY) DoneRow(i, stringResource(R.string.rakaat_n, num(i.rakaat)), x.days > 0, AccentGreen) { open("i:${i.id}") }
+        if (r.range == HistoryRange.DAY) DayItemRow(r, i, stringResource(R.string.rakaat_n, num(i.rakaat)), x.days > 0, AccentGreen, dayLog, open)
         else ItemRow(AccentGreen, itemName(i), stringResource(R.string.rakaat_n, num(x.days * i.rakaat)), stringResource(R.string.days_of, num(x.days), num(t.days)),
             delta = if (r.comparable) (x.days - y.days).toLong() else null, onClick = { open("i:${i.id}") }) {
             Stack(listOf(x.days.toFloat() / t.days.coerceAtLeast(1) to AccentGreen))
@@ -441,18 +447,19 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
         Sub(stringResource(R.string.sub_other, num(r.otherDays)))
         r.otherItems.forEach { i ->
             val x = t.item(i.id); val y = p.item(i.id)
-            if (r.range == HistoryRange.DAY) DoneRow(i, if (x.count > 1) num(x.count) else null, x.days > 0, Gold) { open("i:${i.id}") }
+            if (r.range == HistoryRange.DAY) DayItemRow(r, i, if (x.count > 1) num(x.count) else null, x.days > 0, Gold, dayLog, open)
             else ItemRow(Gold, itemName(i), if (x.count > x.days) stringResource(R.string.fmt_dot, num(x.count), stringResource(R.string.unit_counts)) else null,
                 days(x.days), delta = if (r.comparable) (x.days - y.days).toLong() else null, onClick = { open("i:${i.id}") })
         }
     }
+    if (r.range == HistoryRange.DAY && r.span.start <= r.today) Note(stringResource(R.string.history_day_toggle_hint))
     Link(stringResource(R.string.log_nafl)) { a.coach(CoachAction.NAFL) }
 }
 
 @Composable private fun DoneRow(i: NaflItem, sub: String?, done: Boolean, color: Color, onClick: () -> Unit) =
     ItemRow(if (done) color else CardHigh, itemName(i), sub, stringResource(if (done) R.string.label_done else R.string.fmt_dash), if (done) color else TextSecondary, onClick = onClick)
 
-@Composable private fun DhikrCard(r: HistoryReport, a: HistoryActions, open: (String) -> Unit) = HCard {
+@Composable private fun DhikrCard(r: HistoryReport, a: HistoryActions, open: (String) -> Unit, dayLog: DayLog) = HCard {
     val t = r.totals; val p = r.previous
     Column { Big(num(t.dhikr), stringResource(R.string.unit_counts)); Compare(r, t.dhikr - p.dhikr) }
     if (r.range == HistoryRange.ALL) Sub(stringResource(if (r.byYearBuckets) R.string.all_time_by_year else R.string.all_time_by_month))
@@ -465,7 +472,7 @@ internal fun fardHeat(c: com.kamalahmed.prayerapp.tracker.Counts): Color =
         val delta = if (r.comparable) x - y else null
         if (r.range == HistoryRange.DAY) {
             ItemRow(DhikrBlue, itemName(i), if (i.dailyTarget > 0) stringResource(R.string.target_n, num(i.dailyTarget)) else stringResource(R.string.no_target),
-                num(x), delta = delta, onClick = { open("i:${i.id}") },
+                num(x), delta = delta, onClick = { dayLog.openCounter(i) },
                 extra = if (i.dailyTarget > 0) ({ Stack(listOf(x.toFloat() / i.dailyTarget to DhikrBlue)) }) else null)
         } else {
             val spark = trend(r.buckets.filter { it.elapsed }.map { it.totals.item(i.id).count })
